@@ -11,7 +11,22 @@ Run this checklist after `npm run dev` with the local sample tenant.
 - [ ] `GET http://localhost:5000/api/v1/health` returns `status: ok`.
 - [ ] Root `http://localhost:3000` redirects to the configured tenant public page.
 
-## Team access\n\n- [ ] Owner can create manager and staff accounts with a temporary password.\n- [ ] Manager can manage catalogue and stock but cannot manage team access or verify licences.\n- [ ] Staff can update inventory but cannot edit the pharmacy profile, licences or catalogue.\n- [ ] Owner can change manager/staff roles, disable accounts and reset passwords.\n- [ ] Disabled accounts cannot sign in.\n- [ ] Audit log records team account creation and changes without storing passwords.\n\n## Tenant onboarding\n\n- [ ] Run `npm run tenant:create` with a new slug and owner credentials.\n- [ ] Confirm the new profile is unpublished and has no invented licence or pharmacist records.\n- [ ] Confirm the new tenant cannot access sample-tenant records.\n\n## Public website
+## Team access
+
+- [ ] Owner can create manager and staff accounts with a temporary password.
+- [ ] Manager can manage catalogue and stock but cannot manage team access or verify licences.
+- [ ] Staff can update inventory but cannot edit the pharmacy profile, licences or catalogue.
+- [ ] Owner can change manager/staff roles, disable accounts and reset passwords.
+- [ ] Disabled accounts cannot sign in.
+- [ ] Audit log records team account creation and changes without storing passwords.
+
+## Tenant onboarding
+
+- [ ] Run `npm run tenant:create` with a new slug and owner credentials.
+- [ ] Confirm the new profile is unpublished and has no invented licence or pharmacist records.
+- [ ] Confirm the new tenant cannot access sample-tenant records.
+
+## Public website
 
 - [ ] Local sample-data warning is visible.
 - [ ] Sample licence and pharmacist identifiers are clearly marked as invalid placeholders.
@@ -62,7 +77,8 @@ Run this checklist after `npm run dev` with the local sample tenant.
 
 ## Release checks
 
-- [ ] `npm test` passes.\n- [ ] `npm run typecheck` passes.
+- [ ] `npm test` passes.
+- [ ] `npm run typecheck` passes.
 - [ ] `npm run build` passes.
 - [ ] Run security / dependency review and resolve critical and high findings.
 - [ ] Obtain the signed UP FSDA order and district Drug Inspector clarification before client sign-off.
