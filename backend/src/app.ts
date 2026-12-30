@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
+import { apiRouter } from "./routes/index.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 export function createApp() {
   const app = express();
@@ -15,6 +17,8 @@ export function createApp() {
     res.json({ status: "ok", service: "medical-store-api", timestamp: new Date().toISOString() });
   });
 
+  app.use("/api/v1", apiRouter);
   app.use((_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } }));
+  app.use(errorHandler);
   return app;
 }
