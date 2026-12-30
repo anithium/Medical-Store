@@ -45,13 +45,13 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
   const { Licence } = await import("../models/Licence.js");
   const { Pharmacist } = await import("../models/Pharmacist.js");
   const [pharmacy, medicineCount, licenceCount, verifiedLicenceCount, pharmacistCount, activePharmacistCount, latestPublication] = await Promise.all([
-    Pharmacy.findOne({ tenantId: req.tenant!.id }).select("legalName isPublished pharmacyType").lean(),
+    Pharmacy.findOne({ tenantId: req.tenant!.id }).select("legalName isPublished pharmacyType").lean() as any,
     Medicine.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
     Licence.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
     Licence.countDocuments({ tenantId: req.tenant!.id, verificationStatus: "verified", isActive: true }),
     Pharmacist.countDocuments({ tenantId: req.tenant!.id }),
     Pharmacist.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
-    StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean()
+    StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean() as any
   ]);
   res.json({ data: {
     pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished, pharmacyType: pharmacy.pharmacyType ?? "retail" } : null,
@@ -302,7 +302,7 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
     };
   });
   const { Pharmacy } = await import("../models/Pharmacy.js");
-  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id }).select("pharmacyType").lean();
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id }).select("pharmacyType").lean() as any;
   const latest = await StockPublication.findOne({ tenantId: req.tenant!.id }).sort({ version: -1 }).select("version").lean();
   const publication = await StockPublication.create({
     tenantId: req.tenant!.id, pharmacyType: pharmacy?.pharmacyType ?? "retail", version: (latest?.version ?? 0) + 1,
