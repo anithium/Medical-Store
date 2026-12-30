@@ -423,17 +423,17 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
     }
   }
   const fingerprint = createHash("sha256").update(JSON.stringify(items)).digest("hex");
-  let counter;
-  try {
-    counter = await Counter.findOneAndUpdate(
-      { tenantId: req.tenant!.id, key: "stock-publication" },
-      { $inc: { value: 1 } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-  } catch (error: any) {
-    if (error?.code !== 11000) throw error;
-    counter = await Counter.findOneAndUpdate({ tenantId: req.tenant!.id, key: "stock-publication" }, { $inc: { value: 1 } }, { new: true });
-  }
+  const latestPublication = await StockPublication.findOne({ tenantId: req.tenant!.id }).sort({ version: -1 }).select("version").lean() as any;
+  await Counter.updateOne(
+    { tenantId: req.tenant!.id, key: "stock-publication" },
+    { $max: { value: latestPublication?.version ?? 0 } },
+    { upsert: true }
+  );
+  const counter = await Counter.findOneAndUpdate(
+    { tenantId: req.tenant!.id, key: "stock-publication" },
+    { $inc: { value: 1 } },
+    { new: true }
+  );
   const publication = await StockPublication.create({
     tenantId: req.tenant!.id, pharmacyType: pharmacy.pharmacyType ?? "retail", version: counter!.value,
     publishedBy: req.authUser!.sub, publishedAt: new Date(), itemCount: items.length, fingerprint, items
