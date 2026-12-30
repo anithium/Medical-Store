@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { medicineSchema, pharmacySchema } from "../routes/admin.js";
+import { medicineSchema, pharmacySchema, pharmacistSchema } from "../routes/admin.js";
 
 describe("pharmacy admin validation schemas", () => {
   it("defaults catalogue records to medicine", () => {
@@ -37,6 +37,12 @@ describe("pharmacy admin validation schemas", () => {
       expect(result.data.email).toBeUndefined();
       expect(result.data.logoUrl).toBeUndefined();
     }
+  });
+
+  it("requires an explicit pharmacist photo-consent confirmation and version", () => {
+    const base = { name: "Sample Pharmacist", registrationNumber: "REG-001", photoUrl: "https://example.com/pharmacist.jpg" };
+    expect(pharmacistSchema.safeParse({ ...base, photoConsentAccepted: false, photoConsentVersion: "pharmacist-photo-consent-v1" }).success).toBe(false);
+    expect(pharmacistSchema.safeParse({ ...base, photoConsentAccepted: true, photoConsentVersion: "pharmacist-photo-consent-v1", appointmentStart: "2026-01-01T00:00:00.000Z" }).success).toBe(true);
   });
 
   it("rejects invalid pharmacy mode", () => {
