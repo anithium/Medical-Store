@@ -47,8 +47,8 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
   const [pharmacy, medicineCount, licenceCount, verifiedLicenceCount, pharmacistCount, activePharmacistCount, latestPublication] = await Promise.all([
     Pharmacy.findOne({ tenantId: req.tenant!.id }).select("legalName isPublished pharmacyType").lean(),
     Medicine.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
-    Licence.countDocuments({ tenantId: req.tenant!.id }),
-    Licence.countDocuments({ tenantId: req.tenant!.id, verificationStatus: "verified" }),
+    Licence.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
+    Licence.countDocuments({ tenantId: req.tenant!.id, verificationStatus: "verified", isActive: true }),
     Pharmacist.countDocuments({ tenantId: req.tenant!.id }),
     Pharmacist.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean()
