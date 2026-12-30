@@ -31,7 +31,7 @@ publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
   const [publication, pharmacy] = await Promise.all([
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
       .sort({ publishedAt: -1 }).select("-tenantId -publishedBy").lean() as any,
-    Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean() as any
+    Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType isDemo").lean() as any
   ]);
   if (!pharmacy) { res.status(404).json({ error: { code: "PROFILE_NOT_PUBLISHED", message: "Pharmacy information is not yet published." } }); return; }
   if (!publication) { res.json({ data: null }); return; }
@@ -41,14 +41,14 @@ publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
     const { priceToRetailer: _ptr, priceToConsumer: _ptc, ...publicItem } = item;
     return publicItem;
   });
-  res.json({ data: { ...publication, pharmacyType, items } });
+  res.json({ data: { ...publication, pharmacyType, isDemo: pharmacy.isDemo ?? false, items } });
 }));
 
 publicRouter.get("/medicines", asyncHandler(async (req, res) => {
   const [publication, pharmacy] = await Promise.all([
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
       .sort({ publishedAt: -1 }).select("version publishedAt pharmacyType items").lean() as any,
-    (await import("../models/Pharmacy.js")).Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean() as any
+    (await import("../models/Pharmacy.js")).Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType isDemo").lean() as any
   ]);
   if (!pharmacy) { res.status(404).json({ error: { code: "PROFILE_NOT_PUBLISHED", message: "Pharmacy information is not yet published." } }); return; }
   const q = String(req.query.q ?? "").trim().toLowerCase();
@@ -61,5 +61,5 @@ publicRouter.get("/medicines", asyncHandler(async (req, res) => {
     const { priceToRetailer: _ptr, priceToConsumer: _ptc, ...publicItem } = item;
     return publicItem;
   });
-  res.json({ data: { publishedAt: publication?.publishedAt ?? null, version: publication?.version ?? null, pharmacyType, items: publicItems } });
+  res.json({ data: { publishedAt: publication?.publishedAt ?? null, version: publication?.version ?? null, pharmacyType, isDemo: pharmacy.isDemo ?? false, items: publicItems } });
 }));
