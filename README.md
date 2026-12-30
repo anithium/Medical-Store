@@ -79,7 +79,9 @@ Requirements: Node.js 22+, npm 10+, Docker Desktop / Docker Engine.
 
 Do not convert the sample records into client records. For each licensed premises, create a separate tenant and populate the profile, licences, appointed pharmacist, consent evidence, medicine catalogue and first stock publication with information checked against the originals. Keep the sample tenant clearly marked and never show its sample identifiers as real credentials.
 
-The existing `npm --workspace backend run seed` bootstrap script creates an owner and draft profile from environment variables. It does not create licence or pharmacist records.
+For a new client, set `NEW_TENANT_SLUG`, `NEW_PHARMACY_NAME`, `NEW_LICENCE_HOLDER_NAME`, `NEW_PHARMACY_ADDRESS`, `NEW_OWNER_NAME`, `NEW_OWNER_EMAIL` and `NEW_OWNER_PASSWORD` in `backend/.env`, then run `npm run tenant:create`. Optional contact variables are `NEW_PHARMACY_PHONE`, `NEW_PHARMACY_EMAIL` and `NEW_PHARMACY_MAP_URL`. This creates a separate tenant, unpublished profile and owner account; it does not create licence or pharmacist records.
+
+The existing `npm --workspace backend run seed` bootstrap script is retained for the original single-tenant setup.
 
 ## Media uploads
 
