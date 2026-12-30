@@ -26,6 +26,68 @@ const medicineSchema = z.object({
   sku: z.string().trim().max(80).optional()
 });
 
+const pharmacySchema = z.object({
+  legalName: z.string().trim().min(2).max(180),
+  licenceHolderName: z.string().trim().min(2).max(180),
+  premisesAddress: z.string().trim().min(8).max(500),
+  phone: z.string().trim().max(30).optional(),
+  email: z.string().email().optional(),
+  mapUrl: z.string().url().optional()
+});
+
+adminRouter.patch("/pharmacy", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  const parsed = pharmacySchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Pharmacy details are invalid.", details: parsed.error.flatten() } }); return; }
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const pharmacy = await Pharmacy.findOneAndUpdate(
+    { tenantId: req.tenant!.id },
+    { $set: { ...parsed.data, isPublished: true } },
+    { upsert: true, new: true, runValidators: true }
+  );
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacy.updated", entity: "Pharmacy", entityId: String(pharmacy._id), after: parsed.data });
+  res.json({ data: pharmacy });
+}));
+
+const licenceSchema = z.object({
+  licenceType: z.string().trim().min(2).max(50),
+  licenceNumber: z.string().trim().min(2).max(100),
+  licenceHolderName: z.string().trim().min(2).max(180),
+  licensedAddress: z.string().trim().min(8).max(500),
+  validUntil: z.string().datetime().optional()
+});
+
+adminRouter.post("/licences", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  const parsed = licenceSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Licence details are invalid.", details: parsed.error.flatten() } }); return; }
+  const { Licence } = await import("../models/Licence.js");
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id });
+  if (!pharmacy) { res.status(409).json({ error: { code: "PHARMACY_SETUP_REQUIRED", message: "Set up the pharmacy profile first." } }); return; }
+  const licence = await Licence.create({ ...parsed.data, validUntil: parsed.data.validUntil ? new Date(parsed.data.validUntil) : undefined, tenantId: req.tenant!.id, pharmacyId: pharmacy._id });
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "licence.created", entity: "Licence", entityId: String(licence._id) });
+  res.status(201).json({ data: licence });
+}));
+
+const pharmacistSchema = z.object({
+  name: z.string().trim().min(2).max(180),
+  registrationNumber: z.string().trim().min(2).max(100),
+  photoUrl: z.string().url(),
+  qualification: z.string().trim().max(160).optional(),
+  photoConsentRecordedAt: z.string().datetime()
+});
+
+adminRouter.post("/pharmacists", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  const parsed = pharmacistSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Pharmacist details are invalid.", details: parsed.error.flatten() } }); return; }
+  const { Pharmacist } = await import("../models/Pharmacist.js");
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id });
+  if (!pharmacy) { res.status(409).json({ error: { code: "PHARMACY_SETUP_REQUIRED", message: "Set up the pharmacy profile first." } }); return; }
+  const pharmacist = await Pharmacist.create({ ...parsed.data, photoConsentRecordedAt: new Date(parsed.data.photoConsentRecordedAt), tenantId: req.tenant!.id, pharmacyId: pharmacy._id, isActive: true });
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacist.created", entity: "Pharmacist", entityId: String(pharmacist._id) });
+  res.status(201).json({ data: pharmacist });
+}));
+
 adminRouter.get("/medicines", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
   const data = await Medicine.find({ tenantId: req.tenant!.id, isActive: true }).sort({ name: 1 }).lean();
   res.json({ data });
