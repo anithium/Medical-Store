@@ -25,7 +25,7 @@ export default function HomePage() {
 
       <header className="container flex h-[82px] items-center justify-between gap-5">
         <Link href="/" className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-[#e3f4e9] text-[#16835d]"><HeartPulse size={25}/></span>
+          <img src="/demo-pharmacy-logo.svg" alt="" className="size-11 rounded-2xl"/>
           <span><strong className="block text-[17px] tracking-tight">Aarogya Pharmacy</strong><small className="text-xs text-[#71847c]">Care you can count on</small></span>
         </Link>
         <nav className="hidden items-center gap-8 text-sm font-semibold text-[#526a60] md:flex">
