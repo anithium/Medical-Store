@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -12,7 +13,7 @@ authRouter.use(resolveTenant);
 
 const loginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(128) });
 
-authRouter.post("/login", requireTrustedOrigin, asyncHandler(async (req, res) => {
+authRouter.post("/login", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false, message: { error: { code: "LOGIN_RATE_LIMIT", message: "Too many sign-in attempts. Try again in 15 minutes." } } }), requireTrustedOrigin, asyncHandler(async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Enter a valid email and password." } }); return; }
   const secret = process.env.SESSION_SECRET;
