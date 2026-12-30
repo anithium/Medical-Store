@@ -18,7 +18,7 @@
 - Admin APIs for pharmacy profile, licence creation/verification, pharmacist creation, medicine creation, inventory updates and weekly snapshot publication.
 - Tenant-scoped admin overview, licence, pharmacist and inventory read APIs.
 - Public tenant pages now render verified licence and appointed pharmacist records from the API.
-- Admin API mutation requests reject a mismatched browser Origin header.
+- Cookie-authenticated admin, login and logout mutations require an exact match with the configured frontend Origin; missing and mismatched Origin headers are rejected.
 - Bootstrap script for creating a tenant, pharmacy profile and owner account from environment variables.
 - Product, architecture, regulatory, onboarding, stock import, tenancy and security documentation.
 
@@ -29,7 +29,7 @@
 - QR code generation and print-ready counter poster.
 - Custom-domain routing and platform operator tenant onboarding UI.
 - Password reset, account invitation, MFA and session revocation.
-- A full synchronised CSRF-token strategy and stricter policy for requests with no Origin header (the current origin guard rejects mismatched browser origins but allows absent Origin headers for non-browser API clients).
+- A synchronised CSRF-token strategy remains a defence-in-depth improvement; current state-changing cookie-authenticated routes require the configured Origin header.
 - File upload pipeline and pharmacist photo consent workflow UI.
 - Automated unit, integration, e2e and cross-tenant isolation tests.
 - Verified production build, deployment and monitoring.
