@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { asyncHandler } from "../middleware/asyncHandler.js";
+import { requireTrustedOrigin } from "../middleware/auth.js";
 import { resolveTenant } from "../middleware/tenant.js";
 import { User } from "../models/User.js";
 
@@ -11,7 +12,7 @@ authRouter.use(resolveTenant);
 
 const loginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(128) });
 
-authRouter.post("/login", asyncHandler(async (req, res) => {
+authRouter.post("/login", requireTrustedOrigin, asyncHandler(async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Enter a valid email and password." } }); return; }
   const secret = process.env.SESSION_SECRET;
@@ -33,7 +34,7 @@ authRouter.post("/login", asyncHandler(async (req, res) => {
   res.json({ data: { name: user.name, email: user.email, role: user.role } });
 }));
 
-authRouter.post("/logout", (_req, res) => {
+authRouter.post("/logout", requireTrustedOrigin, (_req, res) => {
   res.clearCookie("pharmacy_session", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
   res.status(204).end();
 });
