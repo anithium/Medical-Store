@@ -11,7 +11,7 @@ Run this checklist after `npm run dev` with the local sample tenant.
 - [ ] `GET http://localhost:5000/api/v1/health` returns `status: ok`.
 - [ ] Root `http://localhost:3000` redirects to the configured tenant public page.
 
-## Public website
+## Tenant onboarding\n\n- [ ] Run `npm run tenant:create` with a new slug and owner credentials.\n- [ ] Confirm the new profile is unpublished and has no invented licence or pharmacist records.\n- [ ] Confirm the new tenant cannot access sample-tenant records.\n\n## Public website
 
 - [ ] Local sample-data warning is visible.
 - [ ] Sample licence and pharmacist identifiers are clearly marked as invalid placeholders.
