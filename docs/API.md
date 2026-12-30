@@ -14,6 +14,7 @@ Base path: `/api/v1`. JSON endpoints return `{ "data": ... }`; errors return `{ 
 |---|---|---|
 | POST | `/auth/:slug/login` | Sign in; sets an HTTP-only session cookie |
 | POST | `/auth/:slug/logout` | Clear the session cookie |
+| POST | `/auth/:slug/change-password` | Change the current user password and renew the session |
 
 Login is rate-limited. Cookie-authenticated mutations require an exact trusted `Origin` match with `FRONTEND_URL`.
 
