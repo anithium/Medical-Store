@@ -3,6 +3,7 @@ import { Schema, model, models } from "mongoose";
 const PharmacySchema = new Schema({
   tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
   legalName: { type: String, required: true, trim: true },
+  pharmacyType: { type: String, enum: ["retail", "hospital_inpatient"], default: "retail" },
   licenceHolderName: { type: String, required: true, trim: true },
   premisesAddress: { type: String, required: true, trim: true },
   phone: String,
