@@ -303,7 +303,7 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
   });
   const { Pharmacy } = await import("../models/Pharmacy.js");
   const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id }).select("pharmacyType").lean() as any;
-  const latest = await StockPublication.findOne({ tenantId: req.tenant!.id }).sort({ version: -1 }).select("version").lean();
+  const latest = await StockPublication.findOne({ tenantId: req.tenant!.id }).sort({ version: -1 }).select("version").lean() as any;
   const publication = await StockPublication.create({
     tenantId: req.tenant!.id, pharmacyType: pharmacy?.pharmacyType ?? "retail", version: (latest?.version ?? 0) + 1,
     publishedBy: req.authUser!.sub, publishedAt: new Date(), itemCount: items.length, items
