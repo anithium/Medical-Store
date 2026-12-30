@@ -17,7 +17,7 @@ type Overview = {
 type Medicine = { _id: string; name: string; itemType?: "medicine" | "medical_device"; brandName?: string; genericName?: string; manufacturer?: string; strength?: string; dosageForm?: string; priceToRetailer?: number; priceToConsumer?: number };
 type InventoryRow = { medicine: Medicine; quantity: number; availability: string };
 type Licence = { _id: string; licenceType: string; licenceNumber: string; licenceHolderName: string; licensedAddress?: string; validUntil?: string; verificationStatus: string };
-type Pharmacist = { _id: string; name: string; registrationNumber: string; qualification?: string; photoUrl?: string; isActive: boolean };
+type Pharmacist = { _id: string; name: string; registrationNumber: string; qualification?: string; photoUrl?: string; photoConsentVersion?: string; appointmentEnd?: string; isActive: boolean };
 type EditRecord = { type: "licences" | "pharmacists" | "medicines"; id: string; title: string; fields: Array<{ key: string; label: string; value: string; inputType?: string }> };
 type StockHistory = { version: number; publishedAt: string; itemCount: number; fingerprint: string; pharmacyType: string };
 type AuditEntry = { action: string; entity: string; entityId?: string; createdAt: string };
@@ -132,17 +132,17 @@ function AdminDashboardContent() {
   if (!slug) return <main className="grid min-h-screen place-items-center bg-[#f4f8f5] p-6"><section className={cardClass+" max-w-md text-center"}><h1 className="text-xl font-bold text-[#183b30]">Pharmacy site ID missing</h1><p className="mt-2 text-sm text-[#71847a]">Please sign in again to open your pharmacy workspace.</p><Link href="/admin/login" className="mt-5 inline-block rounded-xl bg-[#16835d] px-5 py-3 text-sm font-bold text-white">Go to sign in</Link></section></main>;
 
   const stockIsFresh = Boolean(overview.latestStockPublication?.publishedAt && Date.now() - new Date(overview.latestStockPublication.publishedAt).getTime() <= 7 * 24 * 60 * 60 * 1000);
-  const hospitalPricingComplete = overview.pharmacy?.pharmacyType !== "hospital_inpatient" || (inventory.length > 0 && inventory.every(row => row.medicine.priceToRetailer != null && row.medicine.priceToConsumer != null && Boolean(row.medicine.manufacturer && row.medicine.brandName && row.medicine.genericName)));
+  const hospitalPricingComplete = overview.pharmacy?.pharmacyType !== "hospital_inpatient" || (inventory.length > 0 && inventory.every(row => row.medicine.priceToRetailer != null && row.medicine.priceToConsumer != null && Boolean(row.medicine.manufacturer && row.medicine.brandName && (row.medicine.itemType === "medical_device" || row.medicine.genericName))));
   const complianceChecks = [
     { label: "Pharmacy name and licensed premises", complete: Boolean(pharmacy.legalName.trim() && pharmacy.licenceHolderName.trim() && pharmacy.premisesAddress.trim()) },
     { label: "At least one verified drug licence", complete: overview.licences.verified > 0 },
-    { label: "Appointed pharmacist with photo", complete: pharmacists.some(person => person.isActive && Boolean(person.photoUrl)) },
+    { label: "Appointed pharmacist with photo", complete: pharmacists.some(person => person.isActive && Boolean(person.photoUrl && person.photoConsentVersion) && (!person.appointmentEnd || new Date(person.appointmentEnd).getTime() > Date.now())) },
     { label: "Stock snapshot updated within 7 days", complete: stockIsFresh },
     { label: "Public pharmacy profile published", complete: Boolean(overview.pharmacy?.isPublished) },
     ...(overview.pharmacy?.pharmacyType === "hospital_inpatient" ? [{ label: "Hospital medicine manufacturer, brand, generic, PTR and PTC fields", complete: hospitalPricingComplete }] : [])
   ];
 
-  const nav = [{ id: "overview", label: "Overview", icon: Activity }, { id: "pharmacy", label: "Pharmacy profile", icon: Building2 }, { id: "licences", label: "Drug licences", icon: FileBadge }, { id: "pharmacists", label: "Pharmacists", icon: Stethoscope }, { id: "medicines", label: "Medicine catalogue", icon: Boxes }, { id: "inventory", label: "Inventory & publish", icon: ClipboardList }, { id: "history", label: "Publication history", icon: RefreshCw }, { id: "activity", label: "Activity log", icon: Activity }];
+  const nav = [{ id: "overview", label: "Overview", icon: Activity }, { id: "pharmacy", label: "Pharmacy profile", icon: Building2 }, { id: "licences", label: "Drug licences", icon: FileBadge }, { id: "pharmacists", label: "Pharmacists", icon: Stethoscope }, { id: "medicines", label: "Medicine catalogue", icon: Boxes }, { id: "inventory", label: "Inventory & publish", icon: ClipboardList }, { id: "history", label: "Publication history", icon: RefreshCw }, { id: "activity", label: "Activity log", icon: Activity }].filter(item => item.id !== "activity" || overview.role === "owner" || overview.role === "manager");
   return <main className="min-h-screen bg-[#f4f8f5] text-[#183b30]">
     <header className="sticky top-0 z-20 border-b border-[#e1ebe4] bg-white/95 backdrop-blur"><div className="container flex h-[70px] items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-[#e8f5ec] text-[#16835d]"><ShieldCheck size={21}/></span><div><p className="text-sm font-bold">{overview.pharmacy?.legalName ?? "Pharmacy workspace"}</p><p className="text-[11px] text-[#82948b]">Site ID: {slug}</p></div></div><div className="flex items-center gap-2"><button onClick={() => void load()} className="grid size-10 place-items-center rounded-xl border border-[#e2ebe4] text-[#648074]" aria-label="Refresh"><RefreshCw size={16}/></button><button onClick={logout} className="inline-flex items-center gap-2 rounded-xl border border-[#e2ebe4] px-3 py-2.5 text-xs font-bold text-[#648074]"><LogOut size={15}/> Sign out</button></div></div></header>
     <div className="container grid gap-6 py-7 lg:grid-cols-[220px_1fr]">
