@@ -1,4 +1,6 @@
 import { Router } from "express";
+import multer from "multer";
+import ExcelJS from "exceljs";
 import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -235,36 +237,83 @@ adminRouter.get("/medicines", requireRole("owner", "manager", "staff"), asyncHan
   res.json({ data });
 }));
 
-adminRouter.post("/medicines/import", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
-  const rowsSchema = z.object({ rows: z.array(z.unknown()).min(1).max(2000) });
-  const parsedRows = rowsSchema.safeParse(req.body);
-  if (!parsedRows.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide between 1 and 2,000 medicine rows." } }); return; }
-  const validRows: Array<{ row: number; data: z.infer<typeof medicineSchema> }> = [];
+async function importMedicineRows(
+  rows: Array<{ rowNumber: number; value: unknown }>,
+  tenantId: string,
+  actorId: string
+) {
+  const validRows: Array<{ rowNumber: number; data: z.infer<typeof medicineSchema> }> = [];
   const rejected: Array<{ row: number; message: string }> = [];
-  parsedRows.data.rows.forEach((row, index) => {
-    const parsed = medicineSchema.safeParse(row);
-    if (!parsed.success) rejected.push({ row: index + 2, message: parsed.error.issues.map((issue) => issue.message).join("; ") });
-    else validRows.push({ row: index + 2, data: parsed.data });
-  });
+  for (const entry of rows) {
+    const parsed = medicineSchema.safeParse(entry.value);
+    if (!parsed.success) rejected.push({ row: entry.rowNumber, message: parsed.error.issues.map(issue => issue.message).join("; ") });
+    else validRows.push({ rowNumber: entry.rowNumber, data: parsed.data });
+  }
   const incomingSkus = [...new Set(validRows.map(entry => entry.data.sku?.trim()).filter((sku): sku is string => Boolean(sku)))];
   const existingSkuRows = incomingSkus.length
-    ? await Medicine.find({ tenantId: req.tenant!.id, sku: { $in: incomingSkus } }).select("sku").lean()
+    ? await Medicine.find({ tenantId, sku: { $in: incomingSkus } }).select("sku").lean()
     : [];
   const usedSkus = new Set(existingSkuRows.map((entry: any) => String(entry.sku)));
   const accepted: Array<Record<string, unknown>> = [];
   for (const entry of validRows) {
     const sku = entry.data.sku?.trim();
     if (sku && usedSkus.has(sku)) {
-      rejected.push({ row: entry.row, message: `SKU "${sku}" already exists in this pharmacy or appears more than once in this file.` });
+      rejected.push({ row: entry.rowNumber, message: `SKU "${sku}" already exists in this pharmacy or appears more than once in this file.` });
       continue;
     }
     if (sku) usedSkus.add(sku);
-    accepted.push({ ...entry.data, tenantId: req.tenant!.id });
+    accepted.push({ ...entry.data, tenantId });
   }
   const created = accepted.length ? await Medicine.insertMany(accepted, { ordered: false }) : [];
-  if (created.length) await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "medicine.bulk_imported", entity: "Medicine", after: { importedCount: created.length, rejectedCount: rejected.length } });
-  res.status(201).json({ data: { importedCount: created.length, rejectedCount: rejected.length, rejected } });
+  if (created.length) {
+    await AuditLog.create({ tenantId, actorId, action: "medicine.bulk_imported", entity: "Medicine", after: { importedCount: created.length, rejectedCount: rejected.length } });
+  }
+  return { importedCount: created.length, rejectedCount: rejected.length, rejected };
+}
+
+adminRouter.post("/medicines/import", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  const rowsSchema = z.object({ rows: z.array(z.unknown()).min(1).max(2000) });
+  const parsedRows = rowsSchema.safeParse(req.body);
+  if (!parsedRows.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide between 1 and 2,000 medicine rows." } }); return; }
+  const result = await importMedicineRows(parsedRows.data.rows.map((value, index) => ({ rowNumber: index + 2, value })), req.tenant!.id, req.authUser!.sub);
+  res.status(201).json({ data: result });
 }));
+
+const xlsxUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } }).single("file");
+adminRouter.post("/medicines/import-xlsx", requireRole("owner", "manager"), (req, res, next) => {
+  xlsxUpload(req, res, error => {
+    if (error) {
+      res.status(400).json({ error: { code: "UPLOAD_INVALID", message: error instanceof Error ? error.message : "Unable to read workbook." } });
+      return;
+    }
+    next();
+  });
+}, asyncHandler(async (req, res) => {
+  if (!req.file) { res.status(400).json({ error: { code: "FILE_REQUIRED", message: "Choose an .xlsx workbook to import." } }); return; }
+  if (!/\.xlsx$/i.test(req.file.originalname)) { res.status(415).json({ error: { code: "UNSUPPORTED_FILE", message: "Only .xlsx workbooks are supported." } }); return; }
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(req.file.buffer as any);
+  const sheet = workbook.worksheets[0];
+  if (!sheet || sheet.rowCount < 2) { res.status(400).json({ error: { code: "WORKBOOK_EMPTY", message: "The first worksheet must contain a header row and at least one data row." } }); return; }
+  const headers = sheet.getRow(1).values.slice(1).map(value => String(value ?? "").trim());
+  const allowed = new Set(["name", "itemType", "brandName", "genericName", "manufacturer", "strength", "dosageForm", "packSize", "sku", "priceToRetailer", "priceToConsumer"]);
+  const unknownHeaders = headers.filter(header => header && !allowed.has(header));
+  if (unknownHeaders.length) { res.status(400).json({ error: { code: "UNKNOWN_COLUMNS", message: `Unsupported columns: ${unknownHeaders.join(", ")}. Rename columns to the documented import headers.` } }); return; }
+  const rows: Array<{ rowNumber: number; value: Record<string, string> }> = [];
+  for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
+    const excelRow = sheet.getRow(rowNumber);
+    const value: Record<string, string> = {};
+    headers.forEach((header, index) => {
+      if (!header) return;
+      value[header] = excelRow.getCell(index + 1).text.trim();
+    });
+    if (Object.values(value).some(Boolean)) rows.push({ rowNumber, value });
+  }
+  if (!rows.length || rows.length > 2000) { res.status(400).json({ error: { code: "ROW_LIMIT", message: "The workbook must contain between 1 and 2,000 non-empty data rows." } }); return; }
+  const result = await importMedicineRows(rows, req.tenant!.id, req.authUser!.sub);
+  res.status(201).json({ data: result });
+}));
+
 
 adminRouter.post("/medicines", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
   const parsed = medicineSchema.safeParse(req.body);
