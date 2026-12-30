@@ -34,11 +34,14 @@ publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
 }));
 
 publicRouter.get("/medicines", asyncHandler(async (req, res) => {
-  const publication = await StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
-    .sort({ publishedAt: -1 }).select("version publishedAt items").lean();
+  const [publication, pharmacy] = await Promise.all([
+    StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
+      .sort({ publishedAt: -1 }).select("version publishedAt pharmacyType items").lean(),
+    (await import("../models/Pharmacy.js")).Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean()
+  ]);
   const q = String(req.query.q ?? "").trim().toLowerCase();
   const items = (publication?.items ?? []).filter((item: any) =>
     !q || [item.name, item.brandName, item.genericName, item.manufacturer].some((v) => String(v ?? "").toLowerCase().includes(q))
   );
-  res.json({ data: { publishedAt: publication?.publishedAt ?? null, version: publication?.version ?? null, items } });
+  res.json({ data: { publishedAt: publication?.publishedAt ?? null, version: publication?.version ?? null, pharmacyType: publication?.pharmacyType ?? pharmacy?.pharmacyType ?? "retail", items } });
 }));
