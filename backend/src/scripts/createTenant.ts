@@ -18,7 +18,9 @@ async function createTenant() {
   try {
     if (await Tenant.exists({ slug })) throw new Error(`Tenant slug "${slug}" already exists.`);
     const email = process.env.NEW_OWNER_EMAIL!.toLowerCase().trim();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("NEW_OWNER_EMAIL must be a valid email address.");
     const tenant = await Tenant.create({ slug, name: process.env.NEW_PHARMACY_NAME!.trim(), status: "active" });
+    try {
     const pharmacy = await Pharmacy.create({
       tenantId: tenant._id,
       legalName: process.env.NEW_PHARMACY_NAME!.trim(),
@@ -43,6 +45,10 @@ async function createTenant() {
     console.info(`Owner email: ${user.email}`);
     console.info(`Pharmacy profile ID: ${pharmacy._id}`);
     console.info("Next: add and verify the original licence, add the appointed pharmacist and consent record, complete the catalogue, then publish after local regulatory review.");
+    } catch (error) {
+      await Promise.all([User.deleteMany({ tenantId: tenant._id }), Pharmacy.deleteMany({ tenantId: tenant._id }), Tenant.deleteOne({ _id: tenant._id })]);
+      throw error;
+    }
   } finally {
     await mongoose.disconnect();
   }
