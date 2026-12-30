@@ -61,7 +61,7 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
 
 adminRouter.get("/licences", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
   const { Licence } = await import("../models/Licence.js");
-  const data = await Licence.find({ tenantId: req.tenant!.id }).sort({ createdAt: -1 }).lean();
+  const data = await Licence.find({ tenantId: req.tenant!.id, isActive: true }).sort({ createdAt: -1 }).lean();
   res.json({ data });
 }));
 
