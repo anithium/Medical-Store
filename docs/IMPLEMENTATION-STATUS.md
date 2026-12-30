@@ -45,6 +45,7 @@
 - Docker Compose MongoDB service.
 - Separate backend and frontend environment templates.
 - Local demo tenant seeder with invalid sample identifiers and a prominent public warning.
+- Repeatable CLI onboarding for new pharmacy tenants and owner accounts, creating a separate unpublished profile.
 - Root scripts for concurrent development, typecheck, build and local sample seeding.
 
 ## Remaining before production or client onboarding
@@ -53,7 +54,8 @@
 - Add automated backend unit / integration tests and Playwright end-to-end tests, especially cross-tenant isolation and publication workflows.
 - Add configurable column mapping for pharmacy-specific CSV / XLSX exports; current import supports the documented header names and previews CSV rows before submission.
 - Improve CSV duplicate-SKU detection and row-level MongoDB bulk-write error reporting.
-- Add platform-operator tenant onboarding, custom-domain / subdomain routing and dedicated premises/domain mapping.
+- Add a platform-operator onboarding UI and account invitation workflow; CLI onboarding is available now.
+- Add custom-domain / subdomain routing and dedicated premises/domain mapping.
 - Add account invitations, password reset, MFA, session revocation and user management.
 - Complete formal consent evidence workflow (signed consent document / upload and retention policy); current admin confirmation and metadata are not a substitute for legal review.
 - Add scheduled reminders for weekly stock updates and licence / pharmacist expiry, with delivery provider configured by the operator.
