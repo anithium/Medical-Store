@@ -10,6 +10,8 @@ function PosterContent() {
   const params = useSearchParams();
   const slug = params.get("slug") ?? "";
   const [siteUrl, setSiteUrl] = useState("");
+  const [pharmacyName, setPharmacyName] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
   const [qr, setQr] = useState("");
   const [error, setError] = useState("");
 
@@ -20,6 +22,11 @@ function PosterContent() {
     QRCode.toDataURL(url, { width: 480, margin: 2, errorCorrectionLevel: "H", color: { dark: "#153b2d", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setError("The QR code could not be generated."));
+    const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
+    fetch(`${base}/api/v1/admin/${encodeURIComponent(slug)}/pharmacy`, { credentials: "include" })
+      .then(response => response.ok ? response.json() : null)
+      .then(payload => { if (payload?.data) { setPharmacyName(payload.data.legalName ?? ""); setLogoUrl(payload.data.logoUrl ?? ""); } })
+      .catch(() => undefined);
   }, [slug]);
 
   if (!slug) return <main className="grid min-h-screen place-items-center bg-[#f4f8f5] p-6"><div className="rounded-2xl bg-white p-8 text-center shadow-sm"><h1 className="text-xl font-bold">Pharmacy site ID missing</h1><Link href="/admin/login" className="mt-4 inline-block text-sm font-bold text-[#16835d]">Return to sign in</Link></div></main>;
@@ -32,10 +39,10 @@ function PosterContent() {
       </div>
       <article className="overflow-hidden rounded-[28px] border border-[#dce9df] bg-white shadow-[0_24px_80px_rgba(23,65,45,.08)] print:rounded-none print:border-0 print:shadow-none">
         <header className="bg-[#eaf5ee] px-8 py-9 text-center sm:px-14">
-          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-white text-[#16835d]"><ShieldCheck size={28}/></span>
-          <p className="mt-5 text-xs font-extrabold uppercase tracking-[.22em] text-[#16835d]">Pharmacy information</p>
+          {logoUrl ? <img src={logoUrl} alt="" className="mx-auto size-14 rounded-2xl bg-white object-contain p-1"/> : <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-white text-[#16835d]"><ShieldCheck size={28}/></span>}
+          <p className="mt-5 text-xs font-extrabold uppercase tracking-[.22em] text-[#16835d]">{pharmacyName || "Pharmacy information"}</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Scan to view our pharmacy details</h1>
-          <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#60776c]">Access our pharmacy profile, licence disclosures, pharmacist information and latest published medicine availability.</p>
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#60776c]">Access {pharmacyName || "our pharmacy"} profile, licence disclosures, pharmacist information and latest published medicine availability.</p>
         </header>
         <div className="grid items-center gap-8 px-8 py-10 sm:grid-cols-[1fr_250px] sm:px-14">
           <div>
