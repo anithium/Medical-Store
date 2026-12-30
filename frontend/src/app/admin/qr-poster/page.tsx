@@ -52,7 +52,7 @@ function PosterContent() {
             <p className="pb-2 pt-1 text-center text-[10px] font-bold uppercase tracking-[.14em] text-[#82948b]">Scan with your camera</p>
           </div>
         </div>
-        <footer className="border-t border-[#edf2ee] px-8 py-5 text-center text-xs text-[#82948b] sm:px-14">Please contact the pharmacy directly if you need help accessing this information.</footer>
+        <section className="border-t border-[#edf2ee] bg-[#fbfdfb] px-8 py-6 sm:px-14"><p className="text-center text-xs font-extrabold uppercase tracking-[.16em] text-[#16835d]">Medicine safety · Adverse drug reaction reporting</p><p className="mt-2 text-center text-sm text-[#60776c]">If you suspect an adverse reaction after taking a medicine, report it to the Pharmacovigilance Programme of India (PvPI).</p><p className="mt-3 text-center text-2xl font-extrabold tracking-wide text-[#183b30]">1800 180 3024</p><p className="mt-2 text-center text-xs text-[#82948b]">Display the official PvPI QR poster beside this pharmacy website QR.</p><a href="https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/ADR%20QR%20Code.pdf" target="_blank" rel="noreferrer" className="mt-3 block text-center text-xs font-bold text-[#16835d] print:hidden">Open official CDSCO / PvPI QR poster ↗</a></section><footer className="border-t border-[#edf2ee] px-8 py-5 text-center text-xs text-[#82948b] sm:px-14">Please contact the pharmacy directly if you need help accessing this information.</footer>
       </article>
       <p className="mt-4 text-center text-xs text-[#82948b] print:hidden">Print on A4 paper. Check the printed QR code with a phone before displaying it at the counter.</p>
     </div>
