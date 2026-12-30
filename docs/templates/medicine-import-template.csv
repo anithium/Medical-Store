@@ -1,0 +1,3 @@
+name,itemType,brandName,genericName,manufacturer,strength,dosageForm,packSize,sku,priceToRetailer,priceToConsumer
+Paracetamol,medicine,Sample brand A,Paracetamol,Sample manufacturer,500 mg,Tablet,10 tablets,DEMO-MED-001,,
+Cetirizine,medicine,Sample brand B,Cetirizine,Sample manufacturer,10 mg,Tablet,10 tablets,DEMO-MED-002,,
