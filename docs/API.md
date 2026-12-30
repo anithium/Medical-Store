@@ -71,7 +71,7 @@ See [Stock Import](STOCK-IMPORT.md).
 ## Security notes
 
 - Tenant identity is resolved by the URL slug; clients cannot choose a tenant ID in request bodies.
-- Admin queries are tenant-scoped and role-checked.
+- Admin queries are tenant-scoped and role-checked. Tenant creation is currently performed by the local CLI script `npm run tenant:create`; there is no public tenant-creation API.
 - Passwords are bcrypt hashes; sessions are HTTP-only JWT cookies.
 - Public APIs return a restricted set of disclosure fields.
 - Licence validity and pharmacist appointment end dates are checked before public disclosure.
