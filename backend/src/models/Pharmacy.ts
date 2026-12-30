@@ -9,7 +9,10 @@ const PharmacySchema = new Schema({
   licenceHolderName: { type: String, required: true, trim: true },
   premisesAddress: { type: String, required: true, trim: true },
   phone: String,
+  whatsapp: String,
   email: String,
+  openingHours: String,
+  description: { type: String, trim: true, maxlength: 600 },
   mapUrl: String,
   isPublished: { type: Boolean, default: false }
 }, { timestamps: true });
