@@ -16,7 +16,7 @@ publicRouter.get("/pharmacy", asyncHandler(async (req, res) => {
 }));
 
 publicRouter.get("/licences", asyncHandler(async (req, res) => {
-  const data = await Licence.find({ tenantId: req.tenant!.id, verificationStatus: "verified" })
+  const data = await Licence.find({ tenantId: req.tenant!.id, verificationStatus: "verified", isActive: true })
     .select("licenceType licenceNumber licenceHolderName licensedAddress validUntil").lean();
   res.json({ data });
 }));
