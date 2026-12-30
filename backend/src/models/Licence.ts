@@ -8,7 +8,8 @@ const LicenceSchema = new Schema({
   licenceHolderName: { type: String, required: true, trim: true },
   licensedAddress: { type: String, required: true, trim: true },
   validUntil: Date,
-  verificationStatus: { type: String, enum: ["unverified", "verified", "expired"], default: "unverified" }
+  verificationStatus: { type: String, enum: ["unverified", "verified", "expired"], default: "unverified" },
+  isActive: { type: Boolean, default: true }
 }, { timestamps: true });
 
 LicenceSchema.index({ tenantId: 1, licenceNumber: 1 }, { unique: true });
