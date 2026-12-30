@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "seed": "tsx src/scripts/seed.ts",
     "seed:demo": "tsx src/scripts/seedDemo.ts",
-    "tenant:create": "tsx src/scripts/createTenant.ts"
+    "tenant:create": "tsx src/scripts/createTenant.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -34,6 +35,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.8",
     "@types/jsonwebtoken": "^9.0.9",
-    "@types/multer": "^2.0.0"
+    "@types/multer": "^2.0.0",
+    "vitest": "^3.2.4"
   }
 }
