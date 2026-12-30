@@ -30,9 +30,9 @@ export const requireRole = (...roles: TokenPayload["role"][]): RequestHandler =>
 
 
 /**
- * Reject cross-origin browser mutations when authentication is cookie-based.
- * Non-browser API clients without an Origin header remain usable; deployments
- * should still keep the API private where possible and use HTTPS.
+ * Require the configured frontend Origin for every cookie-authenticated mutation.
+ * Browser mutations send Origin; requests without it are rejected rather than
+ * treated as trusted. Non-browser integrations should use a separate auth flow.
  */
 export const requireTrustedOrigin: RequestHandler = (req, res, next) => {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) { next(); return; }
@@ -41,8 +41,8 @@ export const requireTrustedOrigin: RequestHandler = (req, res, next) => {
   try { trustedOrigin = new URL(configured).origin; }
   catch { res.status(500).json({ error: { code: "SERVER_CONFIG", message: "Frontend origin is misconfigured." } }); return; }
   const origin = req.get("origin");
-  if (origin && origin !== trustedOrigin) {
-    res.status(403).json({ error: { code: "UNTRUSTED_ORIGIN", message: "Cross-origin requests are not allowed." } });
+  if (!origin || origin !== trustedOrigin) {
+    res.status(403).json({ error: { code: "UNTRUSTED_ORIGIN", message: "A trusted frontend Origin is required for this action." } });
     return;
   }
   next();
