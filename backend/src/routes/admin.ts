@@ -173,6 +173,22 @@ adminRouter.get("/medicines", requireRole("owner", "manager", "staff"), asyncHan
   res.json({ data });
 }));
 
+adminRouter.post("/medicines/import", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  const rowsSchema = z.object({ rows: z.array(z.unknown()).min(1).max(2000) });
+  const parsedRows = rowsSchema.safeParse(req.body);
+  if (!parsedRows.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide between 1 and 2,000 medicine rows." } }); return; }
+  const accepted: Array<Record<string, unknown>> = [];
+  const rejected: Array<{ row: number; message: string }> = [];
+  parsedRows.data.rows.forEach((row, index) => {
+    const parsed = medicineSchema.safeParse(row);
+    if (!parsed.success) rejected.push({ row: index + 2, message: parsed.error.issues.map((issue) => issue.message).join("; ") });
+    else accepted.push({ ...parsed.data, tenantId: req.tenant!.id });
+  });
+  const created = accepted.length ? await Medicine.insertMany(accepted, { ordered: false }) : [];
+  if (created.length) await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "medicine.bulk_imported", entity: "Medicine", after: { importedCount: created.length, rejectedCount: rejected.length } });
+  res.status(201).json({ data: { importedCount: created.length, rejectedCount: rejected.length, rejected } });
+}));
+
 adminRouter.post("/medicines", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
   const parsed = medicineSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Medicine details are invalid.", details: parsed.error.flatten() } }); return; }
