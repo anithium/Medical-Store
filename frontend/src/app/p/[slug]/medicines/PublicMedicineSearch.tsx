@@ -5,6 +5,7 @@ import { Search, Pill, SlidersHorizontal } from "lucide-react";
 
 export type PublicMedicine = {
   name: string;
+  itemType?: "medicine" | "medical_device";
   brandName?: string;
   genericName?: string;
   manufacturer?: string;
