@@ -3,14 +3,14 @@ import mongoose from "mongoose";
 import { z } from "zod";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { resolveTenant } from "../middleware/tenant.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireTrustedOrigin } from "../middleware/auth.js";
 import { Medicine } from "../models/Medicine.js";
 import { Inventory } from "../models/Inventory.js";
 import { StockPublication } from "../models/StockPublication.js";
 import { AuditLog } from "../models/AuditLog.js";
 
 export const adminRouter = Router({ mergeParams: true });
-adminRouter.use(resolveTenant, requireAuth, (req, res, next) => {
+adminRouter.use(resolveTenant, requireAuth, requireTrustedOrigin, (req, res, next) => {
   if (req.authUser?.tenantId !== req.tenant?.id) { res.status(403).json({ error: { code: "TENANT_MISMATCH", message: "This account does not belong to this pharmacy." } }); return; }
   next();
 });
