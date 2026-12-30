@@ -51,7 +51,7 @@
 
 - Run the latest GitHub Actions typecheck and production build after all current changes.
 - Add automated backend unit / integration tests and Playwright end-to-end tests, especially cross-tenant isolation and publication workflows.
-- Add XLSX import, import preview and configurable column mapping; CSV only is currently implemented.
+- Add configurable column mapping for pharmacy-specific CSV / XLSX exports; current import supports the documented header names and previews CSV rows before submission.
 - Improve CSV duplicate-SKU detection and row-level MongoDB bulk-write error reporting.
 - Add platform-operator tenant onboarding, custom-domain / subdomain routing and dedicated premises/domain mapping.
 - Add account invitations, password reset, MFA, session revocation and user management.
