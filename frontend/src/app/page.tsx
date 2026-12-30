@@ -29,7 +29,7 @@ export default function HomePage() {
           <span><strong className="block text-[17px] tracking-tight">Aarogya Pharmacy</strong><small className="text-xs text-[#71847c]">Care you can count on</small></span>
         </Link>
         <nav className="hidden items-center gap-8 text-sm font-semibold text-[#526a60] md:flex">
-          <a href="#medicines" className="hover:text-[#16835d]">Medicines</a>
+          <a href="/medicines" className="hover:text-[#16835d]">Medicines</a>
           <a href="#about" className="hover:text-[#16835d]">About pharmacy</a>
           <a href="#pharmacist" className="hover:text-[#16835d]">Pharmacist</a>
           <a href="#contact" className="hover:text-[#16835d]">Contact</a>
@@ -44,7 +44,7 @@ export default function HomePage() {
             <h1 className="max-w-[650px] text-5xl leading-[1.08] font-semibold tracking-[-.055em] text-[#173d32] sm:text-6xl">Good health starts with <span className="text-[#16835d]">clear information.</span></h1>
             <p className="mt-6 max-w-[530px] text-base leading-8 text-[#60776c]">Explore pharmacy information, meet the registered pharmacist and check the latest published medicine availability before your visit.</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a href="#medicines" className="inline-flex items-center gap-2 rounded-full bg-[#16835d] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#16835d]/20 hover:bg-[#116849]">Explore medicines <ArrowRight size={17}/></a>
+              <a href="/medicines" className="inline-flex items-center gap-2 rounded-full bg-[#16835d] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#16835d]/20 hover:bg-[#116849]">Explore medicines <ArrowRight size={17}/></a>
               <a href="#contact" className="rounded-full border border-[#c9ded0] bg-white px-6 py-3.5 text-sm font-bold text-[#244c3d] hover:bg-[#f9fffb]">Visit our store</a>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-xs font-semibold text-[#5e786a]">
