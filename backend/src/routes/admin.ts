@@ -23,10 +23,13 @@ const medicineSchema = z.object({
   strength: z.string().trim().max(80).optional(),
   dosageForm: z.string().trim().max(80).optional(),
   packSize: z.string().trim().max(80).optional(),
-  sku: z.string().trim().max(80).optional()
+  sku: z.string().trim().max(80).optional(),
+  priceToRetailer: z.preprocess((value) => value === "" || value === null ? undefined : Number(value), z.number().min(0).max(1000000).optional()),
+  priceToConsumer: z.preprocess((value) => value === "" || value === null ? undefined : Number(value), z.number().min(0).max(1000000).optional())
 });
 
 const pharmacySchema = z.object({
+  pharmacyType: z.enum(["retail", "hospital_inpatient"]).default("retail"),
   legalName: z.string().trim().min(2).max(180),
   licenceHolderName: z.string().trim().min(2).max(180),
   premisesAddress: z.string().trim().min(8).max(500),
@@ -292,12 +295,16 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
       medicineId: medicine._id, name: medicine.name, brandName: medicine.brandName,
       genericName: medicine.genericName, manufacturer: medicine.manufacturer,
       strength: medicine.strength, dosageForm: medicine.dosageForm, packSize: medicine.packSize,
-      availability: stock?.availability ?? "not_confirmed"
+      availability: stock?.availability ?? "not_confirmed",
+      priceToRetailer: medicine.priceToRetailer,
+      priceToConsumer: medicine.priceToConsumer
     };
   });
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id }).select("pharmacyType").lean();
   const latest = await StockPublication.findOne({ tenantId: req.tenant!.id }).sort({ version: -1 }).select("version").lean();
   const publication = await StockPublication.create({
-    tenantId: req.tenant!.id, version: (latest?.version ?? 0) + 1,
+    tenantId: req.tenant!.id, pharmacyType: pharmacy?.pharmacyType ?? "retail", version: (latest?.version ?? 0) + 1,
     publishedBy: req.authUser!.sub, publishedAt: new Date(), itemCount: items.length, items
   });
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "stock.published", entity: "StockPublication", entityId: String(publication._id), after: { version: publication.version, itemCount: items.length } });
