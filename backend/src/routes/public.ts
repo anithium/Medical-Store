@@ -30,8 +30,8 @@ publicRouter.get("/pharmacists", asyncHandler(async (req, res) => {
 publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
   const [publication, pharmacy] = await Promise.all([
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
-      .sort({ publishedAt: -1 }).select("-tenantId -publishedBy").lean(),
-    Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean()
+      .sort({ publishedAt: -1 }).select("-tenantId -publishedBy").lean() as any,
+    Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean() as any
   ]);
   if (!publication) { res.json({ data: null }); return; }
   const pharmacyType = pharmacy?.pharmacyType ?? publication.pharmacyType ?? "retail";
@@ -46,8 +46,8 @@ publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
 publicRouter.get("/medicines", asyncHandler(async (req, res) => {
   const [publication, pharmacy] = await Promise.all([
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
-      .sort({ publishedAt: -1 }).select("version publishedAt pharmacyType items").lean(),
-    (await import("../models/Pharmacy.js")).Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean()
+      .sort({ publishedAt: -1 }).select("version publishedAt pharmacyType items").lean() as any,
+    (await import("../models/Pharmacy.js")).Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean() as any
   ]);
   const q = String(req.query.q ?? "").trim().toLowerCase();
   const items = (publication?.items ?? []).filter((item: any) =>
