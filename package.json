@@ -2,13 +2,17 @@
   "name": "medical-store-platform",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["frontend", "backend"],
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
     "dev": "concurrently \"npm:dev:frontend\" \"npm:dev:backend\"",
     "dev:frontend": "npm --workspace frontend run dev",
     "dev:backend": "npm --workspace backend run dev",
     "build": "npm --workspace backend run build && npm --workspace frontend run build",
-    "typecheck": "npm --workspace backend run typecheck && npm --workspace frontend run typecheck"
+    "typecheck": "npm --workspace backend run typecheck && npm --workspace frontend run typecheck",
+    "seed:demo": "npm --workspace backend run seed:demo"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
