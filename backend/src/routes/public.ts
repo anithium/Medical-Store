@@ -22,7 +22,7 @@ publicRouter.get("/licences", asyncHandler(async (req, res) => {
 }));
 
 publicRouter.get("/pharmacists", asyncHandler(async (req, res) => {
-  const data = await Pharmacist.find({ tenantId: req.tenant!.id, isActive: true, $or: [{ appointmentEnd: null }, { appointmentEnd: { $exists: false } }, { appointmentEnd: { $gt: new Date() } }] })
+  const data = await Pharmacist.find({ tenantId: req.tenant!.id, isActive: true, photoUrl: { $type: "string", $ne: "" }, photoConsentRecordedAt: { $type: "date" }, photoConsentVersion: { $type: "string" }, $or: [{ appointmentEnd: null }, { appointmentEnd: { $exists: false } }, { appointmentEnd: { $gt: new Date() } }] })
     .select("name registrationNumber photoUrl qualification appointmentStart appointmentEnd").lean();
   res.json({ data });
 }));
