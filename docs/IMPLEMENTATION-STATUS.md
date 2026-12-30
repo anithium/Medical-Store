@@ -13,7 +13,7 @@
 - Hospital / in-patient mode displays PTR and PTC from the published snapshot.
 - Medical devices can be catalogued separately from medicines.
 - Local sample data is prominently watermarked and uses intentionally invalid identifiers.
-- Responsive light visual system, pharmacy logo support and original SVG illustration assets.
+- Responsive light visual system, pharmacy logo support and original SVG illustration assets.\n- Privacy notice and terms-of-use starter pages linked from the public pharmacy footer.
 
 ### Admin workspace
 - Tenant-scoped login and role-based admin dashboard.
@@ -63,7 +63,7 @@
 - Add public stock snapshot archive browsing and optional export.
 - Add malware scanning / stricter media validation, Cloudinary transformations and deletion lifecycle for uploaded images.
 - Add automated backups, monitoring, observability, security scanning and dependency remediation.
-- Confirm exact signed UP FSDA circulars, applicable licence categories, stock format, retail price-list interpretation and domain requirements with the local Drug Inspector.
+- Review and complete pharmacy-specific privacy / terms wording with the client and qualified counsel.\n- Confirm exact signed UP FSDA circulars, applicable licence categories, stock format, retail price-list interpretation and domain requirements with the local Drug Inspector.
 
 ## Local commands
 
