@@ -35,7 +35,7 @@ Requirements: Node.js 22+, npm 10+, Docker Desktop / Docker Engine.
    cp backend/.env.example backend/.env
    ```
 
-   Set a unique `SESSION_SECRET` and a strong `DEMO_OWNER_PASSWORD`. Cloudinary variables are optional; without them, use an image URL or local placeholder asset.
+   Set a unique `SESSION_SECRET` and a strong `DEMO_OWNER_PASSWORD`. Generate a session secret with `openssl rand -base64 48`. Cloudinary variables are optional; without them, use an image URL or local placeholder asset.
 
 3. Configure the frontend:
 
