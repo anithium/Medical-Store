@@ -35,8 +35,8 @@ const pharmacySchema = z.object({
   licenceHolderName: z.string().trim().min(2).max(180),
   premisesAddress: z.string().trim().min(8).max(500),
   phone: z.string().trim().max(30).optional(),
-  email: z.string().email().optional(),
-  mapUrl: z.string().url().optional()
+  email: z.preprocess((value) => value === "" || value === null ? undefined : value, z.string().email().optional()),
+  mapUrl: z.preprocess((value) => value === "" || value === null ? undefined : value, z.string().url().optional())
 });
 
 
