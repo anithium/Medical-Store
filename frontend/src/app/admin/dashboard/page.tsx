@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Activity, BadgeCheck, Boxes, Building2, ClipboardList, FileBadge, LogOut, Plus, RefreshCw, Save, ShieldCheck, Stethoscope, Upload, Users } from "lucide-react";
@@ -21,7 +21,7 @@ const inputClass = "mt-1.5 w-full rounded-xl border border-[#dce8df] bg-white px
 const cardClass = "rounded-2xl border border-[#e3ece7] bg-white p-5 sm:p-6";
 const emptyOverview: Overview = { pharmacy: null, medicines: { active: 0 }, licences: { total: 0, verified: 0 }, pharmacists: { total: 0, active: 0 }, latestStockPublication: null };
 
-export default function AdminDashboard() {
+function AdminDashboardContent() {
   const params = useSearchParams();
   const router = useRouter();
   const slug = params.get("slug") ?? "";
@@ -103,4 +103,8 @@ export default function AdminDashboard() {
 function InventoryEditor({ row, disabled, onSave }: { row: InventoryRow; disabled: boolean; onSave: (quantity: number) => void }) {
   const [quantity, setQuantity] = useState(String(row.quantity));
   return <form onSubmit={e=>{e.preventDefault();const value=Number(quantity);if(Number.isInteger(value)&&value>=0)onSave(value);}} className="flex flex-wrap items-center gap-3 border-t border-[#edf2ee] py-3"><div className="min-w-[150px] flex-1"><p className="text-sm font-bold">{row.medicine.name}</p><p className="mt-1 text-xs text-[#82948b]">{row.availability.replaceAll("_"," ")}</p></div><label className="text-[11px] font-bold text-[#82948b]">Quantity<input type="number" min="0" step="1" value={quantity} onChange={e=>setQuantity(e.target.value)} className="mt-1 block w-24 rounded-lg border border-[#dce8df] px-3 py-2 text-sm"/></label><button disabled={disabled} className="mt-4 rounded-lg border border-[#cfe2d5] px-3 py-2 text-xs font-bold text-[#16835d] disabled:opacity-50">Save stock</button></form>;
+}
+
+export default function AdminDashboardPage() {
+  return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-[#f4f8f5] text-sm text-[#71847a]">Loading pharmacy workspace…</main>}><AdminDashboardContent /></Suspense>;
 }
