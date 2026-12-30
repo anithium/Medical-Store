@@ -10,7 +10,9 @@ const PharmacistSchema = new Schema({
   appointmentStart: Date,
   appointmentEnd: Date,
   isActive: { type: Boolean, default: true },
-  photoConsentRecordedAt: Date
+  photoConsentRecordedAt: Date,
+  photoConsentVersion: String,
+  photoConsentActorId: { type: Schema.Types.ObjectId, ref: "User" }
 }, { timestamps: true });
 
 PharmacistSchema.index({ tenantId: 1, registrationNumber: 1 });
