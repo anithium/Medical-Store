@@ -25,7 +25,7 @@ export function AdminLoginForm() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.error?.message ?? "Unable to sign in.");
-      router.push("/admin/dashboard");
+      router.push(`/admin/dashboard?slug=${encodeURIComponent(slug)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in. Please try again.");
     } finally { setBusy(false); }
