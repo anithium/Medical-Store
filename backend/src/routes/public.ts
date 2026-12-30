@@ -1,0 +1,44 @@
+import { Router } from "express";
+import { asyncHandler } from "../middleware/asyncHandler.js";
+import { resolveTenant } from "../middleware/tenant.js";
+import { Pharmacy } from "../models/Pharmacy.js";
+import { Licence } from "../models/Licence.js";
+import { Pharmacist } from "../models/Pharmacist.js";
+import { StockPublication } from "../models/StockPublication.js";
+
+export const publicRouter = Router({ mergeParams: true });
+publicRouter.use(resolveTenant);
+
+publicRouter.get("/pharmacy", asyncHandler(async (req, res) => {
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).lean();
+  if (!pharmacy) { res.status(404).json({ error: { code: "PROFILE_NOT_PUBLISHED", message: "Pharmacy information is not yet published." } }); return; }
+  res.json({ data: pharmacy });
+}));
+
+publicRouter.get("/licences", asyncHandler(async (req, res) => {
+  const data = await Licence.find({ tenantId: req.tenant!.id, verificationStatus: "verified" })
+    .select("licenceType licenceNumber licenceHolderName licensedAddress validUntil").lean();
+  res.json({ data });
+}));
+
+publicRouter.get("/pharmacists", asyncHandler(async (req, res) => {
+  const data = await Pharmacist.find({ tenantId: req.tenant!.id, isActive: true })
+    .select("name registrationNumber photoUrl qualification").lean();
+  res.json({ data });
+}));
+
+publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
+  const publication = await StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
+    .sort({ publishedAt: -1 }).select("-tenantId -publishedBy").lean();
+  res.json({ data: publication });
+}));
+
+publicRouter.get("/medicines", asyncHandler(async (req, res) => {
+  const publication = await StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
+    .sort({ publishedAt: -1 }).select("version publishedAt items").lean();
+  const q = String(req.query.q ?? "").trim().toLowerCase();
+  const items = (publication?.items ?? []).filter((item: any) =>
+    !q || [item.name, item.brandName, item.genericName, item.manufacturer].some((v) => String(v ?? "").toLowerCase().includes(q))
+  );
+  res.json({ data: { publishedAt: publication?.publishedAt ?? null, version: publication?.version ?? null, items } });
+}));
