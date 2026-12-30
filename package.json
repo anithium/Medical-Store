@@ -13,7 +13,8 @@
     "build": "npm --workspace backend run build && npm --workspace frontend run build",
     "typecheck": "npm --workspace backend run typecheck && npm --workspace frontend run typecheck",
     "seed:demo": "npm --workspace backend run seed:demo",
-    "tenant:create": "npm --workspace backend run tenant:create"
+    "tenant:create": "npm --workspace backend run tenant:create",
+    "test": "npm --workspace backend run test"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
