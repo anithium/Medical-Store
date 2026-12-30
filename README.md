@@ -1,26 +1,106 @@
 # Pharmacy Website Platform
 
-A white-label, multi-client pharmacy information website platform for retail pharmacies in Uttar Pradesh, India.
+A maintained, white-label public-information website and administration workspace for licensed pharmacies. The application is designed for pharmacy disclosure and weekly stock publication; it is **not an online pharmacy**.
 
-## Product direction
-- One reusable platform; each client pharmacy receives its own public website and admin workspace.
-- Light-only visual system, responsive and mobile-first.
-- Public pharmacy profile, licence details, appointed pharmacist, searchable weekly stock publication and QR access.
-- No medicine ordering, cart, payment, delivery or prescription upload in v1.
-- Hospital/in-patient pharmacy price disclosures are a configurable, separately verified extension.
+## Product scope
 
-## Stack
-- Frontend: Next.js App Router, React, TypeScript, Tailwind CSS.
-- Backend: Node.js, Express, TypeScript, MongoDB, Mongoose.
-- Validation: Zod. API contract: OpenAPI. Tests: Vitest, Supertest, Playwright.
+- A public website for each licensed premises, backed by pharmacy-owned records.
+- Public pharmacy identity, licence details, appointed pharmacist and published medicine stock.
+- Weekly stock publication with immutable snapshots, IST timestamps and SHA-256 fingerprints.
+- Separate hospital / in-patient PTR and PTC disclosures.
+- Printable pharmacy website QR poster and separate reference to the official PvPI QR poster.
+- Admin workspace with role-based access, tenant-scoped records, image upload, CSV import, publication history and audit trail.
+- No medicine ordering, payment, delivery booking, prescription upload or patient accounts.
 
-## Repository layout
-- `frontend/`: public white-label site and tenant admin.
-- `backend/`: API, tenant-aware services and persistence.
-- `docs/`: product, regulatory, architecture and operations documentation.
+## Technology
 
-## Regulatory caution
-This project is designed to support publication of information described in reported UP FSDA directions. It is not a government product, approval, certification or legal opinion. Confirm the signed circulars, applicability, exact stock format and implementation details with the district Drug Inspector before onboarding a pharmacy.
+- Frontend: Next.js 15 App Router, React 19, TypeScript, Tailwind CSS v4.
+- API: Express 5, TypeScript, Zod, JWT HTTP-only sessions.
+- Database: MongoDB 7 / Mongoose.
+- Media: optional signed Cloudinary image uploads.
 
 ## Local development
-Setup instructions will be expanded as the application foundation is committed. Never commit real pharmacy licence scans, personal data, credentials or production environment files.
+
+Requirements: Node.js 22+, npm 10+, Docker Desktop / Docker Engine.
+
+1. Start MongoDB:
+
+   ```bash
+   docker compose up -d mongodb
+   ```
+
+2. Configure the backend:
+
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
+
+   Set a unique `SESSION_SECRET` and a strong `DEMO_OWNER_PASSWORD`. Cloudinary variables are optional; without them, use an image URL or local placeholder asset.
+
+3. Configure the frontend:
+
+   ```bash
+   cp frontend/.env.example frontend/.env.local
+   ```
+
+4. Install dependencies from the repository root:
+
+   ```bash
+   npm install
+   ```
+
+5. Create the clearly marked local sample tenant:
+
+   ```bash
+   npm run seed:demo
+   ```
+
+6. Start frontend and API:
+
+   ```bash
+   npm run dev
+   ```
+
+   - Public website: `http://localhost:3000` (redirects to the configured tenant).
+   - Direct tenant URL: `http://localhost:3000/p/aarogya-sample`.
+   - Admin login: `http://localhost:3000/admin/login`.
+   - API health: `http://localhost:5000/api/v1/health`.
+
+   Use the demo owner email and password configured in `backend/.env`. The demo tenant uses deliberately invalid identifiers such as `DEMO-NOT-A-VALID-LICENCE`; the public site displays a prominent sample-data warning.
+
+7. Run validation:
+
+   ```bash
+   npm run typecheck
+   npm run build
+   ```
+
+## Create a real pharmacy tenant
+
+Do not convert the sample records into client records. For each licensed premises, create a separate tenant and populate the profile, licences, appointed pharmacist, consent evidence, medicine catalogue and first stock publication with information checked against the originals. Keep the sample tenant clearly marked and never show its sample identifiers as real credentials.
+
+The existing `npm --workspace backend run seed` bootstrap script creates an owner and draft profile from environment variables. It does not create licence or pharmacist records.
+
+## Media uploads
+
+The admin dashboard supports signed direct-to-Cloudinary image uploads for pharmacy logos and pharmacist photographs. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in `backend/.env`. The API signs only a tenant-specific upload folder; the API secret is never sent to the browser. JPG, PNG and WebP files up to 5 MB are accepted by the dashboard.
+
+## Regulatory position
+
+This product supports publication of disclosures described in reported UP FSDA directions. It is not an FSDA product and has no government approval or certification. Confirm the signed order, each licensed premises' applicability, the exact weekly stock format, price-disclosure applicability and acceptable public URL with the district Drug Inspector. See [the regulatory checklist](docs/REGULATORY-CHECKLIST.md).
+
+## Operations and security
+
+- Never commit `.env`, `.env.local`, real licence scans, personal data or production secrets.
+- Use HTTPS in production and configure the exact frontend Origin.
+- Verify each licence against its original document before marking it verified.
+- Record informed pharmacist photo consent before uploading a real photograph.
+- Publish a reviewed stock snapshot at least weekly; do not treat internal inventory edits as published.
+- Keep client data isolated by tenant and review audit logs.
+- Back up MongoDB and monitor dependency advisories before production use.
+
+## Repository map
+
+- `frontend/`: public tenant website, admin dashboard, image upload and counter poster.
+- `backend/`: API, models, auth, stock publication, audit trail and seed scripts.
+- `docs/`: regulatory, architecture, security, onboarding, tenancy and import documentation.
