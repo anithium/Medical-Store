@@ -474,7 +474,7 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
     await Counter.updateOne(
       { tenantId: req.tenant!.id, key: "stock-publication" },
       { $max: { value: latestPublication?.version ?? 0 } },
-      { upsert: true }
+      { upsert: true, setDefaultsOnInsert: false }
     );
   } catch (error: any) {
     if (error?.code !== 11000) throw error;
