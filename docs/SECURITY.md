@@ -14,6 +14,7 @@
 - Privileged mutations and publication events are recorded in tenant-scoped audit logs.
 - Image uploads use a signed Cloudinary request. The Cloudinary API secret stays on the backend; the dashboard client validates JPG, PNG and WebP files up to 5 MB. Configure Cloudinary upload restrictions as an additional account-side control.
 - Admin team access is owner-only. Owners can create, disable, change role and reset manager/staff accounts; disabled accounts cannot continue using an existing session.
+- Every administrator can change their own password after verifying the current password; the session is renewed and the action is audited.
 - Sample records use an explicit `isDemo` flag and public warning. Sample identifiers are intentionally invalid and demo pages are excluded from the sitemap.
 
 ## Operational requirements
