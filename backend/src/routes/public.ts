@@ -28,9 +28,19 @@ publicRouter.get("/pharmacists", asyncHandler(async (req, res) => {
 }));
 
 publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
-  const publication = await StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
-    .sort({ publishedAt: -1 }).select("-tenantId -publishedBy").lean();
-  res.json({ data: publication });
+  const [publication, pharmacy] = await Promise.all([
+    StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" })
+      .sort({ publishedAt: -1 }).select("-tenantId -publishedBy").lean(),
+    Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean()
+  ]);
+  if (!publication) { res.json({ data: null }); return; }
+  const pharmacyType = pharmacy?.pharmacyType ?? publication.pharmacyType ?? "retail";
+  const items = publication.items.map((item: any) => {
+    if (pharmacyType === "hospital_inpatient") return item;
+    const { priceToRetailer: _ptr, priceToConsumer: _ptc, ...publicItem } = item;
+    return publicItem;
+  });
+  res.json({ data: { ...publication, pharmacyType, items } });
 }));
 
 publicRouter.get("/medicines", asyncHandler(async (req, res) => {
@@ -43,5 +53,11 @@ publicRouter.get("/medicines", asyncHandler(async (req, res) => {
   const items = (publication?.items ?? []).filter((item: any) =>
     !q || [item.name, item.brandName, item.genericName, item.manufacturer].some((v) => String(v ?? "").toLowerCase().includes(q))
   );
-  res.json({ data: { publishedAt: publication?.publishedAt ?? null, version: publication?.version ?? null, pharmacyType: publication?.pharmacyType ?? pharmacy?.pharmacyType ?? "retail", items } });
+  const pharmacyType = pharmacy?.pharmacyType ?? publication?.pharmacyType ?? "retail";
+  const publicItems = items.map((item: any) => {
+    if (pharmacyType === "hospital_inpatient") return item;
+    const { priceToRetailer: _ptr, priceToConsumer: _ptc, ...publicItem } = item;
+    return publicItem;
+  });
+  res.json({ data: { publishedAt: publication?.publishedAt ?? null, version: publication?.version ?? null, pharmacyType, items: publicItems } });
 }));
