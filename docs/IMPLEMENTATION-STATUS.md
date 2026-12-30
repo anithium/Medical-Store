@@ -1,0 +1,60 @@
+# Implementation status
+
+**Current stage:** Early functional foundation / demo iteration. Not production-ready.
+
+## Implemented in repository
+- Next.js App Router + React + TypeScript + Tailwind light theme.
+- Public demo homepage, searchable illustrative medicine directory and responsive tenant-specific public routes at `/p/[slug]`.
+- Admin login UI wired to tenant login endpoint.
+- Express 5 API with health endpoint, security headers, CORS, JSON parsing, cookie parsing and rate limiting.
+- MongoDB/Mongoose models for tenants, pharmacy profile, licences, pharmacists, medicines, inventory, users, stock publications and audit events.
+- Tenant resolution middleware and tenant-scoped public APIs.
+- JWT session cookie authentication and tenant-scoped admin API.
+- Admin APIs for pharmacy profile, licence creation/verification, pharmacist creation, medicine creation, inventory updates and weekly snapshot publication.
+- Bootstrap script for creating a tenant, pharmacy profile and owner account from environment variables.
+- Product, architecture, regulatory, onboarding, stock import, tenancy and security documentation.
+
+## Not yet implemented / release blockers
+- Full admin dashboard forms and data tables (current dashboard is a UI preview).
+- Complete CRUD and edit/archive flows for licences, pharmacists and medicines.
+- CSV/XLSX parser, column mapping, import preview and error report.
+- QR code generation and print-ready counter poster.
+- Custom-domain routing and platform operator tenant onboarding UI.
+- Password reset, account invitation, MFA and session revocation.
+- Explicit CSRF/origin protection for cookie-authenticated mutation routes.
+- File upload pipeline and pharmacist photo consent workflow UI.
+- Automated unit, integration, e2e and cross-tenant isolation tests.
+- Verified production build, deployment and monitoring.
+- Final signed UP FSDA order review and district Drug Inspector confirmation.
+
+## Local setup (initial)
+1. Install Node.js 22 or later and MongoDB / MongoDB Atlas.
+2. Copy root `.env.example` to `.env` and fill local values.
+3. Run `npm install` at repository root.
+4. Run `npm run dev` for frontend and backend.
+5. To create the first tenant and owner, run `npm --workspace backend run seed` after filling the required bootstrap variables.
+6. Add and verify licence and pharmacist records through the API before publishing the pharmacy profile.
+
+The seed script creates an owner password hash; do not use a weak or shared password. Do not put real client secrets or private documents into Git.
+
+## API route outline
+- `GET /api/v1/health`
+- `POST /api/v1/auth/:slug/login`
+- `POST /api/v1/auth/:slug/logout`
+- `GET /api/v1/public/:slug/pharmacy`
+- `GET /api/v1/public/:slug/licences`
+- `GET /api/v1/public/:slug/pharmacists`
+- `GET /api/v1/public/:slug/stock/latest`
+- `GET /api/v1/public/:slug/medicines?q=`
+- `PATCH /api/v1/admin/:slug/pharmacy`
+- `POST /api/v1/admin/:slug/pharmacy/publish`
+- `POST /api/v1/admin/:slug/licences`
+- `PATCH /api/v1/admin/:slug/licences/:licenceId/verify`
+- `POST /api/v1/admin/:slug/pharmacists`
+- `GET /api/v1/admin/:slug/medicines`
+- `POST /api/v1/admin/:slug/medicines`
+- `PATCH /api/v1/admin/:slug/inventory/:medicineId`
+- `POST /api/v1/admin/:slug/stock/publish`
+
+## Important
+This is an actively developing template. The sample homepage contains fictional data and is not a real pharmacy disclosure. Public tenant routes use published database data. Do not represent the app as government-approved or as a guarantee of compliance.
