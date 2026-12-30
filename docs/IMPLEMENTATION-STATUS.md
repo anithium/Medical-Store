@@ -11,6 +11,9 @@
 - Tenant resolution middleware and tenant-scoped public APIs.
 - JWT session cookie authentication and tenant-scoped admin API.
 - Admin APIs for pharmacy profile, licence creation/verification, pharmacist creation, medicine creation, inventory updates and weekly snapshot publication.
+- Tenant-scoped admin overview, licence, pharmacist and inventory read APIs.
+- Public tenant pages now render verified licence and appointed pharmacist records from the API.
+- Admin API mutation requests reject a mismatched browser Origin header.
 - Bootstrap script for creating a tenant, pharmacy profile and owner account from environment variables.
 - Product, architecture, regulatory, onboarding, stock import, tenancy and security documentation.
 
@@ -21,7 +24,7 @@
 - QR code generation and print-ready counter poster.
 - Custom-domain routing and platform operator tenant onboarding UI.
 - Password reset, account invitation, MFA and session revocation.
-- Explicit CSRF/origin protection for cookie-authenticated mutation routes.
+- A full synchronised CSRF-token strategy and stricter policy for requests with no Origin header (the current origin guard rejects mismatched browser origins but allows absent Origin headers for non-browser API clients).
 - File upload pipeline and pharmacist photo consent workflow UI.
 - Automated unit, integration, e2e and cross-tenant isolation tests.
 - Verified production build, deployment and monitoring.
@@ -51,6 +54,10 @@ The seed script creates an owner password hash; do not use a weak or shared pass
 - `POST /api/v1/admin/:slug/licences`
 - `PATCH /api/v1/admin/:slug/licences/:licenceId/verify`
 - `POST /api/v1/admin/:slug/pharmacists`
+- `GET /api/v1/admin/:slug/overview`
+- `GET /api/v1/admin/:slug/licences`
+- `GET /api/v1/admin/:slug/pharmacists`
+- `GET /api/v1/admin/:slug/inventory`
 - `GET /api/v1/admin/:slug/medicines`
 - `POST /api/v1/admin/:slug/medicines`
 - `PATCH /api/v1/admin/:slug/inventory/:medicineId`
