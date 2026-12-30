@@ -21,10 +21,11 @@ async function getPublicData<T>(slug: string, resource: string): Promise<T | nul
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const pharmacy = await getPublicData<Pharmacy>(slug, "pharmacy");
+  const indexable = pharmacy !== null && !pharmacy.isDemo;
   return {
     title: pharmacy ? `${pharmacy.legalName} | Pharmacy information` : "Pharmacy information",
     description: pharmacy ? `Official public pharmacy information for ${pharmacy.legalName}: licensed premises, drug licences, appointed pharmacist and published medicine availability.` : "Public pharmacy information and medicine availability.",
-    robots: { index: Boolean(pharmacy) && !pharmacy.isDemo, follow: Boolean(pharmacy) && !pharmacy.isDemo }
+    robots: { index: indexable, follow: indexable }
   };
 }
 
