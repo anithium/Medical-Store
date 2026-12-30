@@ -18,7 +18,7 @@ async function createTenant() {
   try {
     if (await Tenant.exists({ slug })) throw new Error(`Tenant slug "${slug}" already exists.`);
     const email = process.env.NEW_OWNER_EMAIL!.toLowerCase().trim();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("NEW_OWNER_EMAIL must be a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("NEW_OWNER_EMAIL must be a valid email address.");
     const tenant = await Tenant.create({ slug, name: process.env.NEW_PHARMACY_NAME!.trim(), status: "active" });
     try {
     const pharmacy = await Pharmacy.create({
