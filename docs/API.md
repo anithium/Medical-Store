@@ -60,6 +60,9 @@ All routes below require a tenant session and trusted Origin for mutations.
 | GET | `/admin/:slug/stock/history` | owner, manager, staff | Recent publication history |
 | GET | `/admin/:slug/stock/history/:version` | owner, manager, staff | Read one historical snapshot |
 | GET | `/admin/:slug/audit-logs` | owner, manager | Recent tenant audit events |
+| GET | `/admin/:slug/users` | owner | List pharmacy team accounts |
+| POST | `/admin/:slug/users` | owner | Create manager / staff account |
+| PATCH | `/admin/:slug/users/:userId` | owner | Change role, enable / disable, or reset password |
 | POST | `/admin/:slug/uploads/signature` | owner, manager | Create a short-lived signed Cloudinary upload payload |
 
 ## Stock import headers
