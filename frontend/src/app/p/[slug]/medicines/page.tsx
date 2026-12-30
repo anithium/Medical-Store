@@ -4,6 +4,19 @@ import { ArrowLeft, CalendarClock, ShieldCheck } from "lucide-react";
 import { PublicMedicineSearch, type PublicMedicine } from "./PublicMedicineSearch";
 
 type StockData = { publishedAt: string | null; version: number | null; pharmacyType: "retail" | "hospital_inpatient"; items: PublicMedicine[] };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const base = process.env.API_BASE_URL;
+  if (!base) return { title: "Medicine availability", robots: { index: false, follow: false } };
+  try {
+    const response = await fetch(`${base}/api/v1/public/${encodeURIComponent(slug)}/pharmacy`, { cache: "no-store" });
+    if (!response.ok) return { title: "Medicine availability", robots: { index: false, follow: false } };
+    const result = await response.json();
+    const pharmacy = result.data as { legalName?: string; isDemo?: boolean };
+    return { title: `Medicine availability | ${pharmacy.legalName ?? "Pharmacy"}`, description: `Latest published medicine and medical-device availability from ${pharmacy.legalName ?? "this pharmacy"}.`, robots: { index: !pharmacy.isDemo, follow: !pharmacy.isDemo } };
+  } catch { return { title: "Medicine availability", robots: { index: false, follow: false } }; }
+}
+
 async function getStock(slug: string): Promise<StockData | null> {
   const base = process.env.API_BASE_URL;
   if (!base) return null;
