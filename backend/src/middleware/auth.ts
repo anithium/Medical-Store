@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
+import { User } from "../models/User.js";
 
 type TokenPayload = { sub: string; tenantId: string; role: "owner" | "manager" | "staff" | "platform_admin" };
 declare global {
@@ -8,12 +9,15 @@ declare global {
   }
 }
 
-export const requireAuth: RequestHandler = (req, res, next) => {
+export const requireAuth: RequestHandler = async (req, res, next) => {
   const token = req.cookies?.pharmacy_session as string | undefined;
   const secret = process.env.SESSION_SECRET;
   if (!token || !secret) { res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Please sign in." } }); return; }
   try {
-    req.authUser = jwt.verify(token, secret, { issuer: "medical-store-platform" }) as TokenPayload;
+    const payload = jwt.verify(token, secret, { issuer: "medical-store-platform" }) as TokenPayload;
+    const user = await User.findOne({ _id: payload.sub, tenantId: payload.tenantId, isActive: true }).select("role").lean();
+    if (!user) { res.clearCookie("pharmacy_session", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" }); res.status(401).json({ error: { code: "ACCOUNT_DISABLED", message: "This account is disabled. Contact the pharmacy owner." } }); return; }
+    req.authUser = { ...payload, role: user.role };
     next();
   } catch {
     res.status(401).json({ error: { code: "SESSION_EXPIRED", message: "Your session has expired. Please sign in again." } });
