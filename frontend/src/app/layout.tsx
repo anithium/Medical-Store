@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Aarogya Pharmacy | Trusted care, closer to you",
-  description: "A professional pharmacy information and medicine availability website demo.",
-  robots: { index: false, follow: false },
+  title: "Pharmacy information | Licensed premises and medicine availability",
+  description: "Public pharmacy information, registered pharmacist disclosures and the latest published medicine availability.",
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en-IN">
       <body>{children}</body>
     </html>
   );
