@@ -7,6 +7,7 @@ const StockPublicationSchema = new Schema({
   publishedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   publishedAt: { type: Date, default: Date.now },
   itemCount: { type: Number, default: 0 },
+  pharmacyType: { type: String, enum: ["retail", "hospital_inpatient"], default: "retail" },
   items: [{
     medicineId: { type: Schema.Types.ObjectId, ref: "Medicine" },
     name: String,
@@ -16,6 +17,8 @@ const StockPublicationSchema = new Schema({
     strength: String,
     dosageForm: String,
     packSize: String,
+    priceToRetailer: Number,
+    priceToConsumer: Number,
     availability: { type: String, enum: ["in_stock", "out_of_stock", "not_confirmed"] }
   }]
 }, { timestamps: true });
