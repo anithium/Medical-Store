@@ -2,6 +2,8 @@ import { Router } from "express";
 import multer from "multer";
 import ExcelJS from "exceljs";
 import { createHash } from "node:crypto";
+import bcrypt from "bcryptjs";
+import { User } from "../models/User.js";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { asyncHandler } from "../middleware/asyncHandler.js";
@@ -360,6 +362,44 @@ adminRouter.patch("/inventory/:medicineId", requireRole("owner", "manager", "sta
   );
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "inventory.updated", entity: "Inventory", entityId: String(inventory._id), before: previous ?? undefined, after: { quantity: parsed.data.quantity, availability } });
   res.json({ data: inventory });
+}));
+
+adminRouter.get("/users", requireRole("owner"), asyncHandler(async (req, res) => {
+  const data = await User.find({ tenantId: req.tenant!.id }).select("name email role isActive lastLoginAt createdAt").sort({ createdAt: 1 }).lean();
+  res.json({ data });
+}));
+
+adminRouter.post("/users", requireRole("owner"), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    name: z.string().trim().min(2).max(120),
+    email: z.string().email().max(254),
+    password: z.string().min(12).max(128),
+    role: z.enum(["manager", "staff"])
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Enter a name, valid email, temporary password of at least 12 characters and manager/staff role.", details: parsed.error.flatten() } }); return; }
+  const email = parsed.data.email.toLowerCase();
+  if (await User.exists({ tenantId: req.tenant!.id, email })) { res.status(409).json({ error: { code: "USER_EXISTS", message: "An account with this email already exists in this pharmacy." } }); return; }
+  const user = await User.create({
+    tenantId: req.tenant!.id, name: parsed.data.name, email,
+    passwordHash: await bcrypt.hash(parsed.data.password, 12), role: parsed.data.role, isActive: true
+  });
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "user.created", entity: "User", entityId: String(user._id), after: { email, role: user.role } });
+  res.status(201).json({ data: { _id: user._id, name: user.name, email: user.email, role: user.role, isActive: user.isActive } });
+}));
+
+adminRouter.patch("/users/:userId", requireRole("owner"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.userId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user identifier." } }); return; }
+  if (req.params.userId === req.authUser!.sub) { res.status(409).json({ error: { code: "SELF_UPDATE_BLOCKED", message: "Use a separate owner account to change your own access." } }); return; }
+  const parsed = z.object({ role: z.enum(["manager", "staff"]).optional(), isActive: z.boolean().optional() }).strict().safeParse(req.body);
+  if (!parsed.success || !Object.keys(parsed.data ?? {}).length) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide a valid role or active status." } }); return; }
+  const user = await User.findOneAndUpdate(
+    { _id: req.params.userId, tenantId: req.tenant!.id, role: { $in: ["manager", "staff"] } },
+    { $set: parsed.data }, { new: true, runValidators: true }
+  );
+  if (!user) { res.status(404).json({ error: { code: "USER_NOT_FOUND", message: "Manager or staff account not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "user.updated", entity: "User", entityId: String(user._id), after: parsed.data });
+  res.json({ data: { _id: user._id, name: user.name, email: user.email, role: user.role, isActive: user.isActive } });
 }));
 
 adminRouter.get("/stock/history", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
