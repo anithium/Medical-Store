@@ -10,7 +10,7 @@ export const publicRouter = Router({ mergeParams: true });
 publicRouter.use(resolveTenant);
 
 publicRouter.get("/pharmacy", asyncHandler(async (req, res) => {
-  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("legalName logoUrl pharmacyType isDemo licenceHolderName premisesAddress phone email mapUrl").lean();
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("legalName logoUrl pharmacyType isDemo licenceHolderName premisesAddress phone whatsapp email openingHours description mapUrl").lean();
   if (!pharmacy) { res.status(404).json({ error: { code: "PROFILE_NOT_PUBLISHED", message: "Pharmacy information is not yet published." } }); return; }
   res.json({ data: pharmacy });
 }));
