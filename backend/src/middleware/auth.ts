@@ -13,7 +13,7 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   const secret = process.env.SESSION_SECRET;
   if (!token || !secret) { res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Please sign in." } }); return; }
   try {
-    req.authUser = jwt.verify(token, secret) as TokenPayload;
+    req.authUser = jwt.verify(token, secret, { issuer: "medical-store-platform" }) as TokenPayload;
     next();
   } catch {
     res.status(401).json({ error: { code: "SESSION_EXPIRED", message: "Your session has expired. Please sign in again." } });
