@@ -62,7 +62,7 @@ Run this checklist after `npm run dev` with the local sample tenant.
 
 ## Release checks
 
-- [ ] `npm run typecheck` passes.
+- [ ] `npm test` passes.\n- [ ] `npm run typecheck` passes.
 - [ ] `npm run build` passes.
 - [ ] Run security / dependency review and resolve critical and high findings.
 - [ ] Obtain the signed UP FSDA order and district Drug Inspector clarification before client sign-off.
