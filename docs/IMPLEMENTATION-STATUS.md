@@ -7,6 +7,7 @@
 - Public demo homepage, searchable illustrative medicine directory and responsive tenant-specific public routes at `/p/[slug]`.
 - Admin login UI wired to tenant login endpoint and preserves the pharmacy site ID when opening the dashboard.
 - Interactive admin dashboard with pharmacy profile editing, licence creation/verification, pharmacist records, medicine creation, inventory updates, overview metrics and stock publication.
+- CSV medicine import with a 2,000-row request cap, per-row validation and rejected-row feedback.
 - Express 5 API with health endpoint, security headers, CORS, JSON parsing, cookie parsing and rate limiting.
 - MongoDB/Mongoose models for tenants, pharmacy profile, licences, pharmacists, medicines, inventory, users, stock publications and audit events.
 - Tenant resolution middleware and tenant-scoped public APIs.
@@ -21,7 +22,7 @@
 ## Not yet implemented / release blockers
 - Complete edit/archive flows for existing licence, pharmacist and medicine records; role-aware action visibility and richer validation feedback.
 - Complete CRUD and edit/archive flows for licences, pharmacists and medicines.
-- CSV/XLSX parser, column mapping, import preview and error report.
+- XLSX import, configurable column mapping and a pre-import preview; CSV import currently supports the documented header names and reports rejected rows.
 - QR code generation and print-ready counter poster.
 - Custom-domain routing and platform operator tenant onboarding UI.
 - Password reset, account invitation, MFA and session revocation.
@@ -60,6 +61,7 @@ The seed script creates an owner password hash; do not use a weak or shared pass
 - `GET /api/v1/admin/:slug/pharmacists`
 - `GET /api/v1/admin/:slug/inventory`
 - `GET /api/v1/admin/:slug/medicines`
+- `POST /api/v1/admin/:slug/medicines/import`
 - `POST /api/v1/admin/:slug/medicines`
 - `PATCH /api/v1/admin/:slug/inventory/:medicineId`
 - `POST /api/v1/admin/:slug/stock/publish`
