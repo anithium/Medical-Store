@@ -15,7 +15,7 @@
 - MongoDB/Mongoose models for tenants, pharmacy profile, licences, pharmacists, medicines, inventory, users, stock publications and audit events.
 - Tenant resolution middleware and tenant-scoped public APIs.
 - JWT session cookie authentication and tenant-scoped admin API.
-- Admin APIs for pharmacy profile, licence creation/verification, pharmacist creation, medicine creation, inventory updates and weekly snapshot publication.
+- Admin APIs for pharmacy profile, licence creation/update/verification/archive, pharmacist creation/update/archive, medicine creation/update/archive, inventory updates and weekly snapshot publication.
 - Tenant-scoped admin overview, licence, pharmacist and inventory read APIs.
 - Public tenant pages now render verified licence and appointed pharmacist records from the API.
 - Cookie-authenticated admin, login and logout mutations require an exact match with the configured frontend Origin; missing and mismatched Origin headers are rejected.
@@ -56,16 +56,16 @@ The seed script creates an owner password hash; do not use a weak or shared pass
 - `GET /api/v1/public/:slug/medicines?q=`
 - `GET /api/v1/admin/:slug/pharmacy`\n- `PATCH /api/v1/admin/:slug/pharmacy`
 - `POST /api/v1/admin/:slug/pharmacy/publish`
-- `POST /api/v1/admin/:slug/licences`
+- `POST /api/v1/admin/:slug/licences`\n- `PATCH /api/v1/admin/:slug/licences/:licenceId`\n- `DELETE /api/v1/admin/:slug/licences/:licenceId`
 - `PATCH /api/v1/admin/:slug/licences/:licenceId/verify`
-- `POST /api/v1/admin/:slug/pharmacists`
+- `POST /api/v1/admin/:slug/pharmacists`\n- `PATCH /api/v1/admin/:slug/pharmacists/:pharmacistId`\n- `DELETE /api/v1/admin/:slug/pharmacists/:pharmacistId`
 - `GET /api/v1/admin/:slug/overview`
 - `GET /api/v1/admin/:slug/licences`
 - `GET /api/v1/admin/:slug/pharmacists`
 - `GET /api/v1/admin/:slug/inventory`
 - `GET /api/v1/admin/:slug/medicines`
 - `POST /api/v1/admin/:slug/medicines/import`
-- `POST /api/v1/admin/:slug/medicines`
+- `POST /api/v1/admin/:slug/medicines`\n- `PATCH /api/v1/admin/:slug/medicines/:medicineId`\n- `DELETE /api/v1/admin/:slug/medicines/:medicineId`
 - `PATCH /api/v1/admin/:slug/inventory/:medicineId`
 - `POST /api/v1/admin/:slug/stock/publish`
 
