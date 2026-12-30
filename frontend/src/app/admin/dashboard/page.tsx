@@ -16,7 +16,7 @@ type Overview = {
 };
 type Medicine = { _id: string; name: string; itemType?: "medicine" | "medical_device"; brandName?: string; genericName?: string; manufacturer?: string; strength?: string; dosageForm?: string; priceToRetailer?: number; priceToConsumer?: number };
 type InventoryRow = { medicine: Medicine; quantity: number; availability: string };
-type Licence = { _id: string; licenceType: string; licenceNumber: string; licenceHolderName: string; verificationStatus: string };
+type Licence = { _id: string; licenceType: string; licenceNumber: string; licenceHolderName: string; licensedAddress?: string; validUntil?: string; verificationStatus: string };
 type Pharmacist = { _id: string; name: string; registrationNumber: string; qualification?: string; photoUrl?: string; isActive: boolean };
 type EditRecord = { type: "licences" | "pharmacists" | "medicines"; id: string; title: string; fields: Array<{ key: string; label: string; value: string; inputType?: string }> };
 type StockHistory = { version: number; publishedAt: string; itemCount: number; fingerprint: string; pharmacyType: string };
