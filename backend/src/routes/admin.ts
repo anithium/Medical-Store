@@ -35,6 +35,53 @@ const pharmacySchema = z.object({
   mapUrl: z.string().url().optional()
 });
 
+
+adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const { Licence } = await import("../models/Licence.js");
+  const { Pharmacist } = await import("../models/Pharmacist.js");
+  const [pharmacy, medicineCount, licenceCount, verifiedLicenceCount, pharmacistCount, activePharmacistCount, latestPublication] = await Promise.all([
+    Pharmacy.findOne({ tenantId: req.tenant!.id }).select("legalName isPublished").lean(),
+    Medicine.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
+    Licence.countDocuments({ tenantId: req.tenant!.id }),
+    Licence.countDocuments({ tenantId: req.tenant!.id, verificationStatus: "verified" }),
+    Pharmacist.countDocuments({ tenantId: req.tenant!.id }),
+    Pharmacist.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
+    StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean()
+  ]);
+  res.json({ data: {
+    pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished } : null,
+    medicines: { active: medicineCount },
+    licences: { total: licenceCount, verified: verifiedLicenceCount },
+    pharmacists: { total: pharmacistCount, active: activePharmacistCount },
+    latestStockPublication: latestPublication ?? null
+  } });
+}));
+
+adminRouter.get("/licences", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
+  const { Licence } = await import("../models/Licence.js");
+  const data = await Licence.find({ tenantId: req.tenant!.id }).sort({ createdAt: -1 }).lean();
+  res.json({ data });
+}));
+
+adminRouter.get("/pharmacists", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
+  const { Pharmacist } = await import("../models/Pharmacist.js");
+  const data = await Pharmacist.find({ tenantId: req.tenant!.id }).sort({ createdAt: -1 }).lean();
+  res.json({ data });
+}));
+
+adminRouter.get("/inventory", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
+  const [medicines, inventory] = await Promise.all([
+    Medicine.find({ tenantId: req.tenant!.id, isActive: true }).sort({ name: 1 }).lean(),
+    Inventory.find({ tenantId: req.tenant!.id }).lean()
+  ]);
+  const stockByMedicine = new Map(inventory.map((item) => [String(item.medicineId), item]));
+  res.json({ data: medicines.map((medicine) => {
+    const stock = stockByMedicine.get(String(medicine._id));
+    return { medicine, quantity: stock?.quantity ?? 0, availability: stock?.availability ?? "not_confirmed", lastUpdated: stock?.lastUpdated ?? null };
+  }) });
+}));
+
 adminRouter.patch("/pharmacy", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
   const parsed = pharmacySchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Pharmacy details are invalid.", details: parsed.error.flatten() } }); return; }
