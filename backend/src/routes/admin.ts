@@ -45,7 +45,7 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
   const { Licence } = await import("../models/Licence.js");
   const { Pharmacist } = await import("../models/Pharmacist.js");
   const [pharmacy, medicineCount, licenceCount, verifiedLicenceCount, pharmacistCount, activePharmacistCount, latestPublication] = await Promise.all([
-    Pharmacy.findOne({ tenantId: req.tenant!.id }).select("legalName isPublished").lean(),
+    Pharmacy.findOne({ tenantId: req.tenant!.id }).select("legalName isPublished pharmacyType").lean(),
     Medicine.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
     Licence.countDocuments({ tenantId: req.tenant!.id }),
     Licence.countDocuments({ tenantId: req.tenant!.id, verificationStatus: "verified" }),
@@ -54,7 +54,7 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean()
   ]);
   res.json({ data: {
-    pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished } : null,
+    pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished, pharmacyType: pharmacy.pharmacyType ?? "retail" } : null,
     role: req.authUser!.role,
     medicines: { active: medicineCount },
     licences: { total: licenceCount, verified: verifiedLicenceCount },
