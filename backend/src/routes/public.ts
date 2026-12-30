@@ -33,8 +33,9 @@ publicRouter.get("/stock/latest", asyncHandler(async (req, res) => {
       .sort({ publishedAt: -1 }).select("-tenantId -publishedBy").lean() as any,
     Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean() as any
   ]);
+  if (!pharmacy) { res.status(404).json({ error: { code: "PROFILE_NOT_PUBLISHED", message: "Pharmacy information is not yet published." } }); return; }
   if (!publication) { res.json({ data: null }); return; }
-  const pharmacyType = pharmacy?.pharmacyType ?? publication.pharmacyType ?? "retail";
+  const pharmacyType = pharmacy.pharmacyType ?? "retail";
   const items = publication.items.map((item: any) => {
     if (pharmacyType === "hospital_inpatient") return item;
     const { priceToRetailer: _ptr, priceToConsumer: _ptc, ...publicItem } = item;
@@ -49,11 +50,12 @@ publicRouter.get("/medicines", asyncHandler(async (req, res) => {
       .sort({ publishedAt: -1 }).select("version publishedAt pharmacyType items").lean() as any,
     (await import("../models/Pharmacy.js")).Pharmacy.findOne({ tenantId: req.tenant!.id, isPublished: true }).select("pharmacyType").lean() as any
   ]);
+  if (!pharmacy) { res.status(404).json({ error: { code: "PROFILE_NOT_PUBLISHED", message: "Pharmacy information is not yet published." } }); return; }
   const q = String(req.query.q ?? "").trim().toLowerCase();
   const items = (publication?.items ?? []).filter((item: any) =>
     !q || [item.name, item.brandName, item.genericName, item.manufacturer].some((v) => String(v ?? "").toLowerCase().includes(q))
   );
-  const pharmacyType = pharmacy?.pharmacyType ?? publication?.pharmacyType ?? "retail";
+  const pharmacyType = pharmacy.pharmacyType ?? "retail";
   const publicItems = items.map((item: any) => {
     if (pharmacyType === "hospital_inpatient") return item;
     const { priceToRetailer: _ptr, priceToConsumer: _ptc, ...publicItem } = item;
