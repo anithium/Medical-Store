@@ -15,14 +15,15 @@ A reusable platform that lets a developer onboard multiple independent pharmacie
 2. Pharmacy details: firm name, licence holder and premises details.
 3. Licences: licence type and number, with controlled public fields.
 4. Pharmacist: appointed pharmacist name, registration number and photograph.
-5. Medicine catalogue: searchable published stock with name, brand/generic, manufacturer, strength, dosage form, pack/availability and publication timestamp as verified/available.
+5. Medicine catalogue: searchable published stock with name, brand/generic, manufacturer, strength, dosage form, availability and publication timestamp. Hospital/in-patient mode additionally supports PTR and PTC per medicine.
 6. Contact: phone, directions/map, hours and general enquiry.
 7. Privacy, terms, disclaimer and accessibility pages.
-8. QR poster: stable URL and printable QR for counter display.
+8. QR poster: stable URL and printable QR for counter display. Include a separate link to the official CDSCO PvPI QR poster and toll-free number 1800 180 3024; do not replace the official PvPI QR with a custom code.
 
 ## Admin
 - Tenant-scoped authentication and roles.
 - Pharmacy profile and branding configuration.
+- Pharmacy category setting: independent retail or hospital/in-patient; hospital price fields are enabled only for the latter.
 - Licence and pharmacist management.
 - Medicine catalogue CRUD and CSV import/export.
 - Inventory editing and validation.
