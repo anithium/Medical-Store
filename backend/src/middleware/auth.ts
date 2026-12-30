@@ -15,7 +15,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   if (!token || !secret) { res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Please sign in." } }); return; }
   try {
     const payload = jwt.verify(token, secret, { issuer: "medical-store-platform" }) as TokenPayload;
-    const user = await User.findOne({ _id: payload.sub, tenantId: payload.tenantId, isActive: true }).select("role").lean();
+    const user = await User.findOne({ _id: payload.sub, tenantId: payload.tenantId, isActive: true }).select("role").lean() as { role: TokenPayload["role"] } | null;
     if (!user) { res.clearCookie("pharmacy_session", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" }); res.status(401).json({ error: { code: "ACCOUNT_DISABLED", message: "This account is disabled. Contact the pharmacy owner." } }); return; }
     req.authUser = { ...payload, role: user.role };
     next();
