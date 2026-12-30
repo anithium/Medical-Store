@@ -16,14 +16,14 @@ publicRouter.get("/pharmacy", asyncHandler(async (req, res) => {
 }));
 
 publicRouter.get("/licences", asyncHandler(async (req, res) => {
-  const data = await Licence.find({ tenantId: req.tenant!.id, verificationStatus: "verified", isActive: true })
+  const data = await Licence.find({ tenantId: req.tenant!.id, verificationStatus: "verified", isActive: true, $or: [{ validUntil: null }, { validUntil: { $exists: false } }, { validUntil: { $gt: new Date() } }] })
     .select("licenceType licenceNumber licenceHolderName licensedAddress validUntil").lean();
   res.json({ data });
 }));
 
 publicRouter.get("/pharmacists", asyncHandler(async (req, res) => {
-  const data = await Pharmacist.find({ tenantId: req.tenant!.id, isActive: true })
-    .select("name registrationNumber photoUrl qualification").lean();
+  const data = await Pharmacist.find({ tenantId: req.tenant!.id, isActive: true, $or: [{ appointmentEnd: null }, { appointmentEnd: { $exists: false } }, { appointmentEnd: { $gt: new Date() } }] })
+    .select("name registrationNumber photoUrl qualification appointmentStart appointmentEnd photoConsentRecordedAt").lean();
   res.json({ data });
 }));
 
