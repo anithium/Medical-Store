@@ -86,12 +86,13 @@ function AdminDashboardContent() {
   if (!slug) return <main className="grid min-h-screen place-items-center bg-[#f4f8f5] p-6"><section className={cardClass+" max-w-md text-center"}><h1 className="text-xl font-bold text-[#183b30]">Pharmacy site ID missing</h1><p className="mt-2 text-sm text-[#71847a]">Please sign in again to open your pharmacy workspace.</p><Link href="/admin/login" className="mt-5 inline-block rounded-xl bg-[#16835d] px-5 py-3 text-sm font-bold text-white">Go to sign in</Link></section></main>;
 
   const stockIsFresh = Boolean(overview.latestStockPublication?.publishedAt && Date.now() - new Date(overview.latestStockPublication.publishedAt).getTime() <= 7 * 24 * 60 * 60 * 1000);
-  const hospitalPricingComplete = overview.pharmacy?.pharmacyType !== "hospital_inpatient" || inventory.every(row => row.medicine.priceToRetailer != null && row.medicine.priceToConsumer != null && Boolean(row.medicine.manufacturer && row.medicine.brandName && row.medicine.genericName));
+  const hospitalPricingComplete = overview.pharmacy?.pharmacyType !== "hospital_inpatient" || (inventory.length > 0 && inventory.every(row => row.medicine.priceToRetailer != null && row.medicine.priceToConsumer != null && Boolean(row.medicine.manufacturer && row.medicine.brandName && row.medicine.genericName)));
   const complianceChecks = [
     { label: "Pharmacy name and licensed premises", complete: Boolean(pharmacy.legalName.trim() && pharmacy.licenceHolderName.trim() && pharmacy.premisesAddress.trim()) },
     { label: "At least one verified drug licence", complete: overview.licences.verified > 0 },
     { label: "Appointed pharmacist with photo", complete: pharmacists.some(person => person.isActive && Boolean(person.photoUrl)) },
     { label: "Stock snapshot updated within 7 days", complete: stockIsFresh },
+    { label: "Public pharmacy profile published", complete: Boolean(overview.pharmacy?.isPublished) },
     ...(overview.pharmacy?.pharmacyType === "hospital_inpatient" ? [{ label: "Hospital medicine manufacturer, brand, generic, PTR and PTC fields", complete: hospitalPricingComplete }] : [])
   ];
 
