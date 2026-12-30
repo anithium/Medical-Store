@@ -30,6 +30,7 @@ const medicineSchema = z.object({
 
 const pharmacySchema = z.object({
   pharmacyType: z.enum(["retail", "hospital_inpatient"]).default("retail"),
+  logoUrl: z.preprocess((value) => value === "" || value === null ? undefined : value, z.string().url().optional()),
   legalName: z.string().trim().min(2).max(180),
   licenceHolderName: z.string().trim().min(2).max(180),
   premisesAddress: z.string().trim().min(8).max(500),
