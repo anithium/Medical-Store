@@ -11,7 +11,7 @@ Run this checklist after `npm run dev` with the local sample tenant.
 - [ ] `GET http://localhost:5000/api/v1/health` returns `status: ok`.
 - [ ] Root `http://localhost:3000` redirects to the configured tenant public page.
 
-## Tenant onboarding\n\n- [ ] Run `npm run tenant:create` with a new slug and owner credentials.\n- [ ] Confirm the new profile is unpublished and has no invented licence or pharmacist records.\n- [ ] Confirm the new tenant cannot access sample-tenant records.\n\n## Public website
+## Team access\n\n- [ ] Owner can create manager and staff accounts with a temporary password.\n- [ ] Manager can manage catalogue and stock but cannot manage team access or verify licences.\n- [ ] Staff can update inventory but cannot edit the pharmacy profile, licences or catalogue.\n- [ ] Owner can change manager/staff roles, disable accounts and reset passwords.\n- [ ] Disabled accounts cannot sign in.\n- [ ] Audit log records team account creation and changes without storing passwords.\n\n## Tenant onboarding\n\n- [ ] Run `npm run tenant:create` with a new slug and owner credentials.\n- [ ] Confirm the new profile is unpublished and has no invented licence or pharmacist records.\n- [ ] Confirm the new tenant cannot access sample-tenant records.\n\n## Public website
 
 - [ ] Local sample-data warning is visible.
 - [ ] Sample licence and pharmacist identifiers are clearly marked as invalid placeholders.
