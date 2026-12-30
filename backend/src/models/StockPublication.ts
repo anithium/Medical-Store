@@ -7,6 +7,7 @@ const StockPublicationSchema = new Schema({
   publishedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   publishedAt: { type: Date, default: Date.now },
   itemCount: { type: Number, default: 0 },
+  fingerprint: { type: String, required: true, minlength: 64, maxlength: 64 },
   pharmacyType: { type: String, enum: ["retail", "hospital_inpatient"], default: "retail" },
   items: [{
     medicineId: { type: Schema.Types.ObjectId, ref: "Medicine" },
