@@ -221,7 +221,7 @@ adminRouter.patch("/pharmacists/:pharmacistId", requireRole("owner", "manager"),
   const parsed = z.object({ name: z.string().trim().min(2).max(180).optional(), registrationNumber: z.string().trim().min(2).max(100).optional(), qualification: z.string().trim().max(160).optional(), appointmentStart: z.preprocess(value => value === "" || value === null ? undefined : value, z.string().datetime().optional()), appointmentEnd: z.preprocess(value => value === "" || value === null ? undefined : value, z.string().datetime().optional()) }).strict().safeParse(req.body);
   if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide valid pharmacist fields to update." } }); return; }
   const { Pharmacist } = await import("../models/Pharmacist.js");
-  const pharmacist = await Pharmacist.findOneAndUpdate({ _id: req.params.pharmacistId, tenantId: req.tenant!.id }, { $set: { ...(parsed.data.role ? { role: parsed.data.role } : {}), ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}), ...(parsed.data.password ? { passwordHash: await bcrypt.hash(parsed.data.password, 12) } : {}) } }, { new: true, runValidators: true });
+  const pharmacist = await Pharmacist.findOneAndUpdate({ _id: req.params.pharmacistId, tenantId: req.tenant!.id }, { $set: parsed.data }, { new: true, runValidators: true });
   if (!pharmacist) { res.status(404).json({ error: { code: "PHARMACIST_NOT_FOUND", message: "Pharmacist not found." } }); return; }
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacist.updated", entity: "Pharmacist", entityId: String(pharmacist._id), after: parsed.data });
   res.json({ data: pharmacist });
