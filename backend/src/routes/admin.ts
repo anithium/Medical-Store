@@ -239,13 +239,28 @@ adminRouter.post("/medicines/import", requireRole("owner", "manager"), asyncHand
   const rowsSchema = z.object({ rows: z.array(z.unknown()).min(1).max(2000) });
   const parsedRows = rowsSchema.safeParse(req.body);
   if (!parsedRows.success) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide between 1 and 2,000 medicine rows." } }); return; }
-  const accepted: Array<Record<string, unknown>> = [];
+  const validRows: Array<{ row: number; data: z.infer<typeof medicineSchema> }> = [];
   const rejected: Array<{ row: number; message: string }> = [];
   parsedRows.data.rows.forEach((row, index) => {
     const parsed = medicineSchema.safeParse(row);
     if (!parsed.success) rejected.push({ row: index + 2, message: parsed.error.issues.map((issue) => issue.message).join("; ") });
-    else accepted.push({ ...parsed.data, tenantId: req.tenant!.id });
+    else validRows.push({ row: index + 2, data: parsed.data });
   });
+  const incomingSkus = [...new Set(validRows.map(entry => entry.data.sku?.trim()).filter((sku): sku is string => Boolean(sku)))];
+  const existingSkuRows = incomingSkus.length
+    ? await Medicine.find({ tenantId: req.tenant!.id, sku: { $in: incomingSkus } }).select("sku").lean()
+    : [];
+  const usedSkus = new Set(existingSkuRows.map((entry: any) => String(entry.sku)));
+  const accepted: Array<Record<string, unknown>> = [];
+  for (const entry of validRows) {
+    const sku = entry.data.sku?.trim();
+    if (sku && usedSkus.has(sku)) {
+      rejected.push({ row: entry.row, message: `SKU "${sku}" already exists in this pharmacy or appears more than once in this file.` });
+      continue;
+    }
+    if (sku) usedSkus.add(sku);
+    accepted.push({ ...entry.data, tenantId: req.tenant!.id });
+  }
   const created = accepted.length ? await Medicine.insertMany(accepted, { ordered: false }) : [];
   if (created.length) await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "medicine.bulk_imported", entity: "Medicine", after: { importedCount: created.length, rejectedCount: rejected.length } });
   res.status(201).json({ data: { importedCount: created.length, rejectedCount: rejected.length, rejected } });
