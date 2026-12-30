@@ -392,10 +392,14 @@ adminRouter.patch("/users/:userId", requireRole("owner"), asyncHandler(async (re
   if (!mongoose.isValidObjectId(req.params.userId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user identifier." } }); return; }
   if (req.params.userId === req.authUser!.sub) { res.status(409).json({ error: { code: "SELF_UPDATE_BLOCKED", message: "Use a separate owner account to change your own access." } }); return; }
   const parsed = z.object({ role: z.enum(["manager", "staff"]).optional(), isActive: z.boolean().optional(), password: z.string().min(12).max(128).optional() }).strict().safeParse(req.body);
-  if (!parsed.success || !Object.keys(parsed.data ?? {}).length) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide a valid role or active status." } }); return; }
+  if (!parsed.success || !Object.keys(parsed.data ?? {}).length) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide a valid role, active status or a new password of at least 12 characters." } }); return; }
+  const update: Record<string, unknown> = {};
+  if (parsed.data.role) update.role = parsed.data.role;
+  if (parsed.data.isActive !== undefined) update.isActive = parsed.data.isActive;
+  if (parsed.data.password) update.passwordHash = await bcrypt.hash(parsed.data.password, 12);
   const user = await User.findOneAndUpdate(
     { _id: req.params.userId, tenantId: req.tenant!.id, role: { $in: ["manager", "staff"] } },
-    { $set: parsed.data }, { new: true, runValidators: true }
+    { $set: update }, { new: true, runValidators: true }
   );
   if (!user) { res.status(404).json({ error: { code: "USER_NOT_FOUND", message: "Manager or staff account not found." } }); return; }
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "user.updated", entity: "User", entityId: String(user._id), after: { ...(parsed.data.role ? { role: parsed.data.role } : {}), ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}), passwordReset: Boolean(parsed.data.password) } });
