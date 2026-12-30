@@ -5,7 +5,8 @@
 ## Implemented in repository
 - Next.js App Router + React + TypeScript + Tailwind light theme.
 - Public demo homepage, searchable illustrative medicine directory and responsive tenant-specific public routes at `/p/[slug]`.
-- Admin login UI wired to tenant login endpoint.
+- Admin login UI wired to tenant login endpoint and preserves the pharmacy site ID when opening the dashboard.
+- Interactive admin dashboard with pharmacy profile editing, licence creation/verification, pharmacist records, medicine creation, inventory updates, overview metrics and stock publication.
 - Express 5 API with health endpoint, security headers, CORS, JSON parsing, cookie parsing and rate limiting.
 - MongoDB/Mongoose models for tenants, pharmacy profile, licences, pharmacists, medicines, inventory, users, stock publications and audit events.
 - Tenant resolution middleware and tenant-scoped public APIs.
@@ -18,7 +19,7 @@
 - Product, architecture, regulatory, onboarding, stock import, tenancy and security documentation.
 
 ## Not yet implemented / release blockers
-- Full admin dashboard forms and data tables (current dashboard is a UI preview).
+- Complete edit/archive flows for existing licence, pharmacist and medicine records; role-aware action visibility and richer validation feedback.
 - Complete CRUD and edit/archive flows for licences, pharmacists and medicines.
 - CSV/XLSX parser, column mapping, import preview and error report.
 - QR code generation and print-ready counter poster.
