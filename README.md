@@ -9,7 +9,7 @@ A maintained, white-label public-information website and administration workspac
 - Weekly stock publication with immutable snapshots, IST timestamps and SHA-256 fingerprints.
 - Separate hospital / in-patient PTR and PTC disclosures.
 - Printable pharmacy website QR poster and separate reference to the official PvPI QR poster.
-- Admin workspace with role-based access, tenant-scoped records, image upload, CSV import, publication history and audit trail.
+- Admin workspace with role-based access, tenant-scoped records, image upload, CSV / XLSX import, publication history and audit trail.
 - No medicine ordering, payment, delivery booking, prescription upload or patient accounts.
 
 ## Technology
