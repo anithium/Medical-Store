@@ -51,7 +51,7 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
     Pharmacy.findOne({ tenantId: req.tenant!.id }).select("legalName isPublished pharmacyType").lean() as any,
     Medicine.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
     Licence.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
-    Licence.countDocuments({ tenantId: req.tenant!.id, verificationStatus: "verified", isActive: true }),
+    Licence.countDocuments({ tenantId: req.tenant!.id, verificationStatus: "verified", isActive: true, $or: [{ validUntil: null }, { validUntil: { $exists: false } }, { validUntil: { $gt: new Date() } }] }),
     Pharmacist.countDocuments({ tenantId: req.tenant!.id }),
     Pharmacist.countDocuments({ tenantId: req.tenant!.id, isActive: true }),
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean() as any
@@ -176,7 +176,7 @@ adminRouter.patch("/licences/:licenceId/verify", requireRole("owner"), asyncHand
   if (!mongoose.isValidObjectId(req.params.licenceId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid licence identifier." } }); return; }
   const { Licence } = await import("../models/Licence.js");
   const licence = await Licence.findOneAndUpdate(
-    { _id: req.params.licenceId, tenantId: req.tenant!.id },
+    { _id: req.params.licenceId, tenantId: req.tenant!.id, isActive: true },
     { $set: { verificationStatus: "verified" } },
     { new: true }
   );
