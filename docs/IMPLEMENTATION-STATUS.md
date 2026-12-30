@@ -8,6 +8,9 @@
 - Admin login UI wired to tenant login endpoint and preserves the pharmacy site ID when opening the dashboard.
 - Interactive admin dashboard with pharmacy profile editing, licence creation/verification, pharmacist records, medicine creation, inventory updates, overview metrics and stock publication.
 - CSV medicine import with a 2,000-row request cap, per-row validation and rejected-row feedback.
+- Authenticated retrieval of saved pharmacy profiles, including unpublished drafts, so administrators can reopen and edit their existing details.
+- Dashboard redirects expired sessions to the tenant-aware sign-in page and only shows licence verification controls to owner accounts.
+- Locally generated QR code and print-ready A4 pharmacy counter poster, accessible from the admin dashboard.
 - Express 5 API with health endpoint, security headers, CORS, JSON parsing, cookie parsing and rate limiting.
 - MongoDB/Mongoose models for tenants, pharmacy profile, licences, pharmacists, medicines, inventory, users, stock publications and audit events.
 - Tenant resolution middleware and tenant-scoped public APIs.
@@ -51,7 +54,7 @@ The seed script creates an owner password hash; do not use a weak or shared pass
 - `GET /api/v1/public/:slug/pharmacists`
 - `GET /api/v1/public/:slug/stock/latest`
 - `GET /api/v1/public/:slug/medicines?q=`
-- `PATCH /api/v1/admin/:slug/pharmacy`
+- `GET /api/v1/admin/:slug/pharmacy`\n- `PATCH /api/v1/admin/:slug/pharmacy`
 - `POST /api/v1/admin/:slug/pharmacy/publish`
 - `POST /api/v1/admin/:slug/licences`
 - `PATCH /api/v1/admin/:slug/licences/:licenceId/verify`
