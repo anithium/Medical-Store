@@ -47,6 +47,7 @@
 - Docker Compose MongoDB service.
 - Separate backend and frontend environment templates.
 - Local demo tenant seeder with invalid sample identifiers and a prominent public warning.
+- Automated backend Zod schema tests for medicine / medical-device, pharmacy profile and pharmacist photo-consent validation.
 - Repeatable CLI onboarding for new pharmacy tenants and owner accounts, creating a separate unpublished profile.
 - Root scripts for concurrent development, typecheck, build and local sample seeding.
 
