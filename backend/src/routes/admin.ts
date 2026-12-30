@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { asyncHandler } from "../middleware/asyncHandler.js";
@@ -7,6 +8,7 @@ import { requireAuth, requireRole, requireTrustedOrigin } from "../middleware/au
 import { Medicine } from "../models/Medicine.js";
 import { Inventory } from "../models/Inventory.js";
 import { StockPublication } from "../models/StockPublication.js";
+import { Counter } from "../models/Counter.js";
 import { AuditLog } from "../models/AuditLog.js";
 
 export const adminRouter = Router({ mergeParams: true });
@@ -25,7 +27,7 @@ const medicineSchema = z.object({
   packSize: z.string().trim().max(80).optional(),
   sku: z.string().trim().max(80).optional(),
   priceToRetailer: z.preprocess((value) => value === "" || value === null || value === undefined ? undefined : Number(value), z.number().min(0).max(1000000).optional()),
-  priceToConsumer: z.preprocess((value) => value === "" || value === null ? undefined : Number(value), z.number().min(0).max(1000000).optional())
+  priceToConsumer: z.preprocess((value) => value === "" || value === null || value === undefined ? undefined : Number(value), z.number().min(0).max(1000000).optional())
 });
 
 const pharmacySchema = z.object({
@@ -113,9 +115,10 @@ adminRouter.post("/pharmacy/publish", requireRole("owner"), asyncHandler(async (
   const { Pharmacist } = await import("../models/Pharmacist.js");
   const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id });
   if (!pharmacy) { res.status(409).json({ error: { code: "PHARMACY_SETUP_REQUIRED", message: "Create the pharmacy profile first." } }); return; }
+  const now = new Date();
   const [licence, pharmacist] = await Promise.all([
-    Licence.findOne({ tenantId: req.tenant!.id, verificationStatus: "verified" }),
-    Pharmacist.findOne({ tenantId: req.tenant!.id, isActive: true, photoConsentRecordedAt: { $exists: true } })
+    Licence.findOne({ tenantId: req.tenant!.id, isActive: true, verificationStatus: "verified", $or: [{ validUntil: null }, { validUntil: { $exists: false } }, { validUntil: { $gt: now } }] }),
+    Pharmacist.findOne({ tenantId: req.tenant!.id, isActive: true, photoUrl: { $type: "string", $ne: "" }, photoConsentRecordedAt: { $type: "date" }, photoConsentVersion: { $type: "string" }, $or: [{ appointmentEnd: null }, { appointmentEnd: { $exists: false } }, { appointmentEnd: { $gt: now } }] })
   ]);
   if (!licence || !pharmacist) {
     res.status(409).json({ error: { code: "DISCLOSURE_INCOMPLETE", message: "At least one verified licence and one appointed pharmacist with recorded photo consent are required before publishing." } });
@@ -186,7 +189,8 @@ const pharmacistSchema = z.object({
   registrationNumber: z.string().trim().min(2).max(100),
   photoUrl: z.string().url(),
   qualification: z.string().trim().max(160).optional(),
-  photoConsentRecordedAt: z.string().datetime()
+  photoConsentAccepted: z.literal(true),
+  photoConsentVersion: z.literal("pharmacist-photo-consent-v1")
 });
 
 adminRouter.post("/pharmacists", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
@@ -196,7 +200,8 @@ adminRouter.post("/pharmacists", requireRole("owner", "manager"), asyncHandler(a
   const { Pharmacy } = await import("../models/Pharmacy.js");
   const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id });
   if (!pharmacy) { res.status(409).json({ error: { code: "PHARMACY_SETUP_REQUIRED", message: "Set up the pharmacy profile first." } }); return; }
-  const pharmacist = await Pharmacist.create({ ...parsed.data, photoConsentRecordedAt: new Date(parsed.data.photoConsentRecordedAt), tenantId: req.tenant!.id, pharmacyId: pharmacy._id, isActive: true });
+  const { photoConsentAccepted: _accepted, ...profile } = parsed.data;
+  const pharmacist = await Pharmacist.create({ ...profile, photoConsentRecordedAt: new Date(), photoConsentActorId: req.authUser!.sub, tenantId: req.tenant!.id, pharmacyId: pharmacy._id, isActive: true });
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacist.created", entity: "Pharmacist", entityId: String(pharmacist._id) });
   res.status(201).json({ data: pharmacist });
 }));
@@ -286,8 +291,48 @@ adminRouter.patch("/inventory/:medicineId", requireRole("owner", "manager", "sta
   res.json({ data: inventory });
 }));
 
+adminRouter.get("/stock/history", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
+  const limit = Math.min(Math.max(Number(req.query.limit ?? 20), 1), 50);
+  const data = await StockPublication.find({ tenantId: req.tenant!.id }).sort({ version: -1 }).limit(limit)
+    .select("version publishedAt itemCount fingerprint pharmacyType").lean();
+  res.json({ data });
+}));
+
+adminRouter.get("/stock/history/:version", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
+  const version = Number(req.params.version);
+  if (!Number.isInteger(version) || version < 1) { res.status(400).json({ error: { code: "INVALID_VERSION", message: "A valid stock version is required." } }); return; }
+  const publication = await StockPublication.findOne({ tenantId: req.tenant!.id, version }).select("-tenantId -__v").lean();
+  if (!publication) { res.status(404).json({ error: { code: "SNAPSHOT_NOT_FOUND", message: "Stock snapshot not found." } }); return; }
+  res.json({ data: publication });
+}));
+
+adminRouter.get("/audit-logs", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  const limit = Math.min(Math.max(Number(req.query.limit ?? 30), 1), 100);
+  const data = await AuditLog.find({ tenantId: req.tenant!.id }).sort({ createdAt: -1 }).limit(limit)
+    .select("actorId action entity entityId before after createdAt").lean();
+  res.json({ data });
+}));
+
+adminRouter.post("/uploads/signature", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) {
+    res.status(503).json({ error: { code: "UPLOAD_NOT_CONFIGURED", message: "Image uploads are not configured. Use an image URL or configure the local Cloudinary credentials." } });
+    return;
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = `medical-store/${req.tenant!.slug}/assets`;
+  const signature = createHash("sha1").update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`).digest("hex");
+  res.json({ data: { cloudName, apiKey, timestamp, folder, signature } });
+}));
+
 adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
-  const medicines = await Medicine.find({ tenantId: req.tenant!.id, isActive: true }).lean();
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id }).select("pharmacyType isPublished").lean() as any;
+  if (!pharmacy?.isPublished) { res.status(409).json({ error: { code: "PROFILE_NOT_PUBLISHED", message: "Publish the pharmacy profile before publishing public stock." } }); return; }
+  const medicines = await Medicine.find({ tenantId: req.tenant!.id, isActive: true }).sort({ name: 1 }).lean();
+  if (!medicines.length) { res.status(409).json({ error: { code: "CATALOGUE_EMPTY", message: "Add at least one active medicine before publishing stock." } }); return; }
   const inventory = await Inventory.find({ tenantId: req.tenant!.id }).lean();
   const inventoryById = new Map(inventory.map((item) => [String(item.medicineId), item]));
   const items = medicines.map((medicine) => {
@@ -301,13 +346,29 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
       priceToConsumer: medicine.priceToConsumer
     };
   });
-  const { Pharmacy } = await import("../models/Pharmacy.js");
-  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id }).select("pharmacyType").lean() as any;
-  const latest = await StockPublication.findOne({ tenantId: req.tenant!.id }).sort({ version: -1 }).select("version").lean() as any;
+  if (pharmacy.pharmacyType === "hospital_inpatient") {
+    const incomplete = items.filter((item) => !item.manufacturer?.trim() || !item.brandName?.trim() || !item.genericName?.trim() || item.priceToRetailer == null || item.priceToConsumer == null);
+    if (incomplete.length) {
+      res.status(409).json({ error: { code: "HOSPITAL_PRICE_DATA_INCOMPLETE", message: `${incomplete.length} medicine records are missing manufacturer, brand, generic, PTR or PTC data. Complete them before publishing.` } });
+      return;
+    }
+  }
+  const fingerprint = createHash("sha256").update(JSON.stringify(items)).digest("hex");
+  let counter;
+  try {
+    counter = await Counter.findOneAndUpdate(
+      { tenantId: req.tenant!.id, key: "stock-publication" },
+      { $inc: { value: 1 } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+  } catch (error: any) {
+    if (error?.code !== 11000) throw error;
+    counter = await Counter.findOneAndUpdate({ tenantId: req.tenant!.id, key: "stock-publication" }, { $inc: { value: 1 } }, { new: true });
+  }
   const publication = await StockPublication.create({
-    tenantId: req.tenant!.id, pharmacyType: pharmacy?.pharmacyType ?? "retail", version: (latest?.version ?? 0) + 1,
-    publishedBy: req.authUser!.sub, publishedAt: new Date(), itemCount: items.length, items
+    tenantId: req.tenant!.id, pharmacyType: pharmacy.pharmacyType ?? "retail", version: counter!.value,
+    publishedBy: req.authUser!.sub, publishedAt: new Date(), itemCount: items.length, fingerprint, items
   });
-  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "stock.published", entity: "StockPublication", entityId: String(publication._id), after: { version: publication.version, itemCount: items.length } });
-  res.status(201).json({ data: { id: publication._id, version: publication.version, itemCount: publication.itemCount, publishedAt: publication.publishedAt } });
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "stock.published", entity: "StockPublication", entityId: String(publication._id), after: { version: publication.version, itemCount: items.length, fingerprint } });
+  res.status(201).json({ data: { id: publication._id, version: publication.version, itemCount: publication.itemCount, fingerprint, publishedAt: publication.publishedAt } });
 }));
