@@ -1,80 +1,78 @@
 # Implementation status
 
-**Current stage:** Functional demo foundation with UP pharmacy disclosure enhancements. Not production-ready; local verification and test/build sign-off remain required.
+**Current state:** Maintained local-development foundation with a data-driven pharmacy website, tenant admin workspace and pharmacy disclosure workflows. Hosting and production credentials are intentionally not configured.
 
-## Implemented in repository
-- Next.js App Router + React + TypeScript + Tailwind light theme.
-- Public demo homepage, searchable illustrative medicine directory and responsive tenant-specific public routes at `/p/[slug]`.
-- Admin login UI wired to tenant login endpoint and preserves the pharmacy site ID when opening the dashboard.
-- Interactive admin dashboard with pharmacy profile editing, licence creation/verification, pharmacist records, medicine creation, inventory updates, overview metrics and stock publication.
-- CSV medicine import with a 2,000-row request cap, per-row validation and rejected-row feedback.
-- Authenticated retrieval of saved pharmacy profiles, including unpublished drafts, so administrators can reopen and edit their existing details.
-- Dashboard redirects expired sessions to the tenant-aware sign-in page and only shows licence verification controls to owner accounts.
-- Locally generated pharmacy website QR code and print-ready A4 counter poster.
-- Counter poster links to the official CDSCO PvPI QR poster and displays the PvPI toll-free number 1800 180 3024; the official QR is not substituted with a generated QR.
-- Configurable pharmacy category (retail or hospital/in-patient) with separate hospital price-disclosure mode.
-- PTR and PTC fields on medicine records, captured in immutable stock publication snapshots and shown publicly only for hospital/in-patient pharmacy mode.
-- Public stock page displays India-time publication timestamp and warns when the latest snapshot is older than seven days.
-- Express 5 API with health endpoint, security headers, CORS, JSON parsing, cookie parsing and rate limiting.
-- MongoDB/Mongoose models for tenants, pharmacy profile, licences, pharmacists, medicines, inventory, users, stock publications and audit events.
-- Tenant resolution middleware and tenant-scoped public APIs.
-- JWT session cookie authentication and tenant-scoped admin API.
-- Admin APIs for pharmacy profile, licence creation/update/verification/archive, pharmacist creation/update/archive, medicine creation/update/archive, inventory updates and weekly snapshot publication.
-- Tenant-scoped admin overview, licence, pharmacist and inventory read APIs.
-- Public tenant pages now render verified licence and appointed pharmacist records from the API.
-- Cookie-authenticated admin, login and logout mutations require an exact match with the configured frontend Origin; missing and mismatched Origin headers are rejected.
-- Bootstrap script for creating a tenant, pharmacy profile and owner account from environment variables.
-- Product, architecture, regulatory, onboarding, stock import, tenancy and security documentation.
+## Implemented
 
-## Not yet implemented / release blockers
-- Complete edit/archive flows for existing licence, pharmacist and medicine records; role-aware action visibility and richer validation feedback.
-- Complete CRUD and edit/archive flows for licences, pharmacists and medicines.
-- XLSX import, configurable column mapping and a pre-import preview; CSV import currently supports the documented header names and reports rejected rows.
-- QR code generation and print-ready counter poster.
-- Custom-domain routing and platform operator tenant onboarding UI.
-- Password reset, account invitation, MFA and session revocation.
-- A synchronised CSRF-token strategy remains a defence-in-depth improvement; current state-changing cookie-authenticated routes require the configured Origin header.
-- File upload pipeline and pharmacist photo consent evidence workflow (current checkbox/timestamp is not sufficient evidence by itself).
-- Automated unit, integration, e2e and cross-tenant isolation tests.
-- Verified local production build/typecheck, deployment and monitoring.
-- Final signed UP FSDA order review and district Drug Inspector confirmation.
-- Confirm whether shared tenant URL paths meet the "own website" direction; dedicated domain/subdomain support is not yet implemented.
-- Public licence expiry display and alerting; admin records currently need stronger validity/expiry handling.
-- Weekly stock import preview, XLSX support, snapshot history UI and publication integrity hash.
+### Public pharmacy website
+- Root homepage resolves to `DEFAULT_PHARMACY_SLUG`; it no longer renders hard-coded sample pharmacy information.
+- A safe local setup page is shown when no default tenant is configured.
+- Tenant public profile displays pharmacy name, licence holder, licensed address, verified current licence records, appointed pharmacist name / registration / photograph, contact details and opening hours.
+- Public medicine directory supports client-side search and availability filters.
+- Published stock displays the publication timestamp in Asia/Kolkata time and warns when missing or older than seven days.
+- Hospital / in-patient mode displays PTR and PTC from the published snapshot.
+- Medical devices can be catalogued separately from medicines.
+- Local sample data is prominently watermarked and uses intentionally invalid identifiers.
+- Responsive light visual system, pharmacy logo support and original SVG illustration assets.
 
-## Local setup (initial)
-1. Install Node.js 22 or later and MongoDB / MongoDB Atlas.
-2. Copy root `.env.example` to `.env` and fill local values.
-3. Run `npm install` at repository root.
-4. Run `npm run dev` for frontend and backend.
-5. To create the first tenant and owner, run `npm --workspace backend run seed` after filling the required bootstrap variables.
-6. Add and verify licence and pharmacist records through the API before publishing the pharmacy profile.
+### Admin workspace
+- Tenant-scoped login and role-based admin dashboard.
+- Pharmacy profile editing: pharmacy category, firm name, licence holder, licensed premises, logo, phone, WhatsApp, email, opening hours, map URL and description.
+- Signed direct-to-Cloudinary upload control for pharmacy logos and pharmacist photographs; image URL entry remains available as a fallback.
+- Licence creation, verification, editing and archiving.
+- Pharmacist creation, editing and archiving with a consent confirmation record.
+- Medicine / medical-device catalogue management and record editing.
+- Inventory quantity updates and publication controls.
+- CSV import with row validation and rejected-row feedback.
+- Publication history with immutable snapshot fingerprint.
+- Tenant-scoped audit log view.
+- Print-ready A4 pharmacy website QR poster and separate reference to the official PvPI poster.
 
-The seed script creates an owner password hash; do not use a weak or shared password. Do not put real client secrets or private documents into Git.
+### API and data integrity
+- Express 5, Zod validation, MongoDB / Mongoose.
+- Tenant-scoped database filters and HTTP-only JWT sessions.
+- Login rate limiting, trusted-Origin enforcement, security headers, CORS and request rate limiting.
+- JWT issuer validation.
+- Public endpoints expose only selected pharmacy disclosure fields.
+- Expired licences and ended pharmacist appointments are excluded from public disclosure.
+- Stock publication requires a published pharmacy profile and non-empty catalogue.
+- Hospital-mode publication blocks missing manufacturer, brand, generic, PTR or PTC values.
+- Stock snapshots store a SHA-256 fingerprint and tenant-scoped atomic version sequence.
+- Public retail APIs omit PTR and PTC.
+- Pharmacist photo consent metadata records timestamp, consent version and admin actor.
 
-## API route outline
-- `GET /api/v1/health`
-- `POST /api/v1/auth/:slug/login`
-- `POST /api/v1/auth/:slug/logout`
-- `GET /api/v1/public/:slug/pharmacy`
-- `GET /api/v1/public/:slug/licences`
-- `GET /api/v1/public/:slug/pharmacists`
-- `GET /api/v1/public/:slug/stock/latest`
-- `GET /api/v1/public/:slug/medicines?q=`
-- `GET /api/v1/admin/:slug/pharmacy`\n- `PATCH /api/v1/admin/:slug/pharmacy`
-- `POST /api/v1/admin/:slug/pharmacy/publish`
-- `POST /api/v1/admin/:slug/licences`\n- `PATCH /api/v1/admin/:slug/licences/:licenceId`\n- `DELETE /api/v1/admin/:slug/licences/:licenceId`
-- `PATCH /api/v1/admin/:slug/licences/:licenceId/verify`
-- `POST /api/v1/admin/:slug/pharmacists`\n- `PATCH /api/v1/admin/:slug/pharmacists/:pharmacistId`\n- `DELETE /api/v1/admin/:slug/pharmacists/:pharmacistId`
-- `GET /api/v1/admin/:slug/overview`
-- `GET /api/v1/admin/:slug/licences`
-- `GET /api/v1/admin/:slug/pharmacists`
-- `GET /api/v1/admin/:slug/inventory`
-- `GET /api/v1/admin/:slug/medicines`
-- `POST /api/v1/admin/:slug/medicines/import`
-- `POST /api/v1/admin/:slug/medicines`\n- `PATCH /api/v1/admin/:slug/medicines/:medicineId`\n- `DELETE /api/v1/admin/:slug/medicines/:medicineId`
-- `PATCH /api/v1/admin/:slug/inventory/:medicineId`
-- `POST /api/v1/admin/:slug/stock/publish`
+### Local development
+- Docker Compose MongoDB service.
+- Separate backend and frontend environment templates.
+- Local demo tenant seeder with invalid sample identifiers and a prominent public warning.
+- Root scripts for concurrent development, typecheck, build and local sample seeding.
 
-## Important
-This is an actively developing template. The sample homepage contains fictional data and is not a real pharmacy disclosure. Public tenant routes use published database data. Do not represent the app as government-approved or as a guarantee of compliance.
+## Remaining before production or client onboarding
+
+- Run the latest GitHub Actions typecheck and production build after all current changes.
+- Add automated backend unit / integration tests and Playwright end-to-end tests, especially cross-tenant isolation and publication workflows.
+- Add XLSX import, import preview and configurable column mapping; CSV only is currently implemented.
+- Improve CSV duplicate-SKU detection and row-level MongoDB bulk-write error reporting.
+- Add platform-operator tenant onboarding, custom-domain / subdomain routing and dedicated premises/domain mapping.
+- Add account invitations, password reset, MFA, session revocation and user management.
+- Complete formal consent evidence workflow (signed consent document / upload and retention policy); current admin confirmation and metadata are not a substitute for legal review.
+- Add scheduled reminders for weekly stock updates and licence / pharmacist expiry, with delivery provider configured by the operator.
+- Add public stock snapshot archive browsing and optional export.
+- Add malware scanning / stricter media validation, Cloudinary transformations and deletion lifecycle for uploaded images.
+- Add automated backups, monitoring, observability, security scanning and dependency remediation.
+- Confirm exact signed UP FSDA circulars, applicable licence categories, stock format, retail price-list interpretation and domain requirements with the local Drug Inspector.
+
+## Local commands
+
+```bash
+docker compose up -d mongodb
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+npm install
+npm run seed:demo
+npm run dev
+npm run typecheck
+npm run build
+```
+
+The demo seeder uses fictitious sample data. Never publish it as a real pharmacy's details.
