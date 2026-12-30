@@ -50,7 +50,8 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean()
   ]);
   res.json({ data: {
-    pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished } : null,\n    role: req.authUser!.role,
+    pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished } : null,
+    role: req.authUser!.role,
     medicines: { active: medicineCount },
     licences: { total: licenceCount, verified: verifiedLicenceCount },
     pharmacists: { total: pharmacistCount, active: activePharmacistCount },
@@ -142,6 +143,27 @@ adminRouter.post("/licences", requireRole("owner", "manager"), asyncHandler(asyn
   res.status(201).json({ data: licence });
 }));
 
+adminRouter.patch("/licences/:licenceId", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.licenceId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid licence identifier." } }); return; }
+  const parsed = licenceSchema.partial().safeParse(req.body);
+  if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide valid licence fields to update." } }); return; }
+  const { Licence } = await import("../models/Licence.js");
+  const update = { ...parsed.data, ...(parsed.data.validUntil ? { validUntil: new Date(parsed.data.validUntil) } : {}) };
+  const licence = await Licence.findOneAndUpdate({ _id: req.params.licenceId, tenantId: req.tenant!.id, isActive: true }, { $set: update }, { new: true, runValidators: true });
+  if (!licence) { res.status(404).json({ error: { code: "LICENCE_NOT_FOUND", message: "Active licence not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "licence.updated", entity: "Licence", entityId: String(licence._id), after: update });
+  res.json({ data: licence });
+}));
+
+adminRouter.delete("/licences/:licenceId", requireRole("owner"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.licenceId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid licence identifier." } }); return; }
+  const { Licence } = await import("../models/Licence.js");
+  const licence = await Licence.findOneAndUpdate({ _id: req.params.licenceId, tenantId: req.tenant!.id, isActive: true }, { $set: { isActive: false } }, { new: true });
+  if (!licence) { res.status(404).json({ error: { code: "LICENCE_NOT_FOUND", message: "Active licence not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "licence.archived", entity: "Licence", entityId: String(licence._id) });
+  res.json({ data: { archived: true, id: licence._id } });
+}));
+
 adminRouter.patch("/licences/:licenceId/verify", requireRole("owner"), asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.licenceId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid licence identifier." } }); return; }
   const { Licence } = await import("../models/Licence.js");
@@ -175,6 +197,26 @@ adminRouter.post("/pharmacists", requireRole("owner", "manager"), asyncHandler(a
   res.status(201).json({ data: pharmacist });
 }));
 
+adminRouter.patch("/pharmacists/:pharmacistId", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.pharmacistId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid pharmacist identifier." } }); return; }
+  const parsed = pharmacistSchema.omit({ photoConsentRecordedAt: true }).partial().safeParse(req.body);
+  if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide valid pharmacist fields to update." } }); return; }
+  const { Pharmacist } = await import("../models/Pharmacist.js");
+  const pharmacist = await Pharmacist.findOneAndUpdate({ _id: req.params.pharmacistId, tenantId: req.tenant!.id }, { $set: parsed.data }, { new: true, runValidators: true });
+  if (!pharmacist) { res.status(404).json({ error: { code: "PHARMACIST_NOT_FOUND", message: "Pharmacist not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacist.updated", entity: "Pharmacist", entityId: String(pharmacist._id), after: parsed.data });
+  res.json({ data: pharmacist });
+}));
+
+adminRouter.delete("/pharmacists/:pharmacistId", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.pharmacistId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid pharmacist identifier." } }); return; }
+  const { Pharmacist } = await import("../models/Pharmacist.js");
+  const pharmacist = await Pharmacist.findOneAndUpdate({ _id: req.params.pharmacistId, tenantId: req.tenant!.id, isActive: true }, { $set: { isActive: false } }, { new: true });
+  if (!pharmacist) { res.status(404).json({ error: { code: "PHARMACIST_NOT_FOUND", message: "Active pharmacist not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacist.archived", entity: "Pharmacist", entityId: String(pharmacist._id) });
+  res.json({ data: { archived: true, id: pharmacist._id } });
+}));
+
 adminRouter.get("/medicines", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
   const data = await Medicine.find({ tenantId: req.tenant!.id, isActive: true }).sort({ name: 1 }).lean();
   res.json({ data });
@@ -202,6 +244,24 @@ adminRouter.post("/medicines", requireRole("owner", "manager"), asyncHandler(asy
   const medicine = await Medicine.create({ ...parsed.data, tenantId: req.tenant!.id });
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "medicine.created", entity: "Medicine", entityId: String(medicine._id), after: parsed.data });
   res.status(201).json({ data: medicine });
+}));
+
+adminRouter.patch("/medicines/:medicineId", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.medicineId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid medicine identifier." } }); return; }
+  const parsed = medicineSchema.partial().safeParse(req.body);
+  if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide valid medicine fields to update." } }); return; }
+  const medicine = await Medicine.findOneAndUpdate({ _id: req.params.medicineId, tenantId: req.tenant!.id, isActive: true }, { $set: parsed.data }, { new: true, runValidators: true });
+  if (!medicine) { res.status(404).json({ error: { code: "MEDICINE_NOT_FOUND", message: "Active medicine not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "medicine.updated", entity: "Medicine", entityId: String(medicine._id), after: parsed.data });
+  res.json({ data: medicine });
+}));
+
+adminRouter.delete("/medicines/:medicineId", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.medicineId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid medicine identifier." } }); return; }
+  const medicine = await Medicine.findOneAndUpdate({ _id: req.params.medicineId, tenantId: req.tenant!.id, isActive: true }, { $set: { isActive: false } }, { new: true });
+  if (!medicine) { res.status(404).json({ error: { code: "MEDICINE_NOT_FOUND", message: "Active medicine not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "medicine.archived", entity: "Medicine", entityId: String(medicine._id) });
+  res.json({ data: { archived: true, id: medicine._id } });
 }));
 
 adminRouter.patch("/inventory/:medicineId", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
