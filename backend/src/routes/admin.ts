@@ -24,7 +24,7 @@ adminRouter.use(resolveTenant, requireAuth, requireTrustedOrigin, (req, res, nex
   next();
 });
 
-const medicineSchema = z.object({
+export const medicineSchema = z.object({
   name: z.string().trim().min(2).max(160),
   itemType: z.enum(["medicine", "medical_device"]).default("medicine"),
   brandName: z.string().trim().max(160).optional(),
@@ -38,7 +38,7 @@ const medicineSchema = z.object({
   priceToConsumer: z.preprocess((value) => value === "" || value === null || value === undefined ? undefined : Number(value), z.number().min(0).max(1000000).optional())
 });
 
-const pharmacySchema = z.object({
+export const pharmacySchema = z.object({
   pharmacyType: z.enum(["retail", "hospital_inpatient"]).default("retail"),
   logoUrl: z.preprocess((value) => value === "" || value === null ? undefined : value, z.string().url().optional()),
   legalName: z.string().trim().min(2).max(180),
@@ -195,7 +195,7 @@ adminRouter.patch("/licences/:licenceId/verify", requireRole("owner"), asyncHand
   res.json({ data: licence });
 }));
 
-const pharmacistSchema = z.object({
+export const pharmacistSchema = z.object({
   name: z.string().trim().min(2).max(180),
   registrationNumber: z.string().trim().min(2).max(100),
   photoUrl: z.string().url(),
