@@ -19,6 +19,7 @@ adminRouter.use(resolveTenant, requireAuth, requireTrustedOrigin, (req, res, nex
 
 const medicineSchema = z.object({
   name: z.string().trim().min(2).max(160),
+  itemType: z.enum(["medicine", "medical_device"]).default("medicine"),
   brandName: z.string().trim().max(160).optional(),
   genericName: z.string().trim().max(160).optional(),
   manufacturer: z.string().trim().max(160).optional(),
@@ -338,7 +339,7 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
   const items = medicines.map((medicine) => {
     const stock = inventoryById.get(String(medicine._id));
     return {
-      medicineId: medicine._id, name: medicine.name, brandName: medicine.brandName,
+      medicineId: medicine._id, name: medicine.name, itemType: medicine.itemType ?? "medicine", brandName: medicine.brandName,
       genericName: medicine.genericName, manufacturer: medicine.manufacturer,
       strength: medicine.strength, dosageForm: medicine.dosageForm, packSize: medicine.packSize,
       availability: stock?.availability ?? "not_confirmed",
