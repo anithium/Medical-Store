@@ -416,7 +416,7 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
     };
   });
   if (pharmacy.pharmacyType === "hospital_inpatient") {
-    const incomplete = items.filter((item) => !item.manufacturer?.trim() || !item.brandName?.trim() || !item.genericName?.trim() || item.priceToRetailer == null || item.priceToConsumer == null);
+    const incomplete = items.filter((item) => !item.manufacturer?.trim() || !item.brandName?.trim() || (item.itemType !== "medical_device" && !item.genericName?.trim()) || item.priceToRetailer == null || item.priceToConsumer == null);
     if (incomplete.length) {
       res.status(409).json({ error: { code: "HOSPITAL_PRICE_DATA_INCOMPLETE", message: `${incomplete.length} medicine records are missing manufacturer, brand, generic, PTR or PTC data. Complete them before publishing.` } });
       return;
