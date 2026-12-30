@@ -26,6 +26,7 @@
 - CSV import with row validation and rejected-row feedback.
 - Publication history with immutable snapshot fingerprint.
 - Tenant-scoped audit log view.
+- Owner-only team access screen for manager / staff accounts, role changes, disable / enable and password resets.
 - Print-ready A4 pharmacy website QR poster and separate reference to the official PvPI poster.
 
 ### API and data integrity
@@ -54,7 +55,7 @@
 - Add automated backend unit / integration tests and Playwright end-to-end tests, especially cross-tenant isolation and publication workflows.
 - Add configurable column mapping for pharmacy-specific CSV / XLSX exports; current import supports the documented header names and previews CSV rows before submission.
 - Improve CSV duplicate-SKU detection and row-level MongoDB bulk-write error reporting.
-- Add a platform-operator onboarding UI and account invitation workflow; CLI onboarding is available now.
+- Add a platform-operator onboarding UI and email-based account invitation workflow; CLI onboarding and owner-managed temporary-password accounts are available now.
 - Add custom-domain / subdomain routing and dedicated premises/domain mapping.
 - Add account invitations, password reset, MFA, session revocation and user management.
 - Complete formal consent evidence workflow (signed consent document / upload and retention policy); current admin confirmation and metadata are not a substitute for legal review.
