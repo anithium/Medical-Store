@@ -1,0 +1,18 @@
+import { Schema, model, models } from "mongoose";
+
+const MedicineSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
+  name: { type: String, required: true, trim: true },
+  brandName: String,
+  genericName: String,
+  manufacturer: String,
+  strength: String,
+  dosageForm: String,
+  packSize: String,
+  sku: String,
+  isActive: { type: Boolean, default: true }
+}, { timestamps: true });
+
+MedicineSchema.index({ tenantId: 1, name: "text", brandName: "text", genericName: "text" });
+MedicineSchema.index({ tenantId: 1, sku: 1 }, { sparse: true });
+export const Medicine = models.Medicine ?? model("Medicine", MedicineSchema);
