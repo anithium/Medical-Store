@@ -41,11 +41,31 @@ adminRouter.patch("/pharmacy", requireRole("owner", "manager"), asyncHandler(asy
   const { Pharmacy } = await import("../models/Pharmacy.js");
   const pharmacy = await Pharmacy.findOneAndUpdate(
     { tenantId: req.tenant!.id },
-    { $set: { ...parsed.data, isPublished: true } },
+    { $set: { ...parsed.data, isPublished: false } },
     { upsert: true, new: true, runValidators: true }
   );
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacy.updated", entity: "Pharmacy", entityId: String(pharmacy._id), after: parsed.data });
   res.json({ data: pharmacy });
+}));
+
+adminRouter.post("/pharmacy/publish", requireRole("owner"), asyncHandler(async (req, res) => {
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const { Licence } = await import("../models/Licence.js");
+  const { Pharmacist } = await import("../models/Pharmacist.js");
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id });
+  if (!pharmacy) { res.status(409).json({ error: { code: "PHARMACY_SETUP_REQUIRED", message: "Create the pharmacy profile first." } }); return; }
+  const [licence, pharmacist] = await Promise.all([
+    Licence.findOne({ tenantId: req.tenant!.id, verificationStatus: "verified" }),
+    Pharmacist.findOne({ tenantId: req.tenant!.id, isActive: true, photoConsentRecordedAt: { $exists: true } })
+  ]);
+  if (!licence || !pharmacist) {
+    res.status(409).json({ error: { code: "DISCLOSURE_INCOMPLETE", message: "At least one verified licence and one appointed pharmacist with recorded photo consent are required before publishing." } });
+    return;
+  }
+  pharmacy.isPublished = true;
+  await pharmacy.save();
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "pharmacy.published", entity: "Pharmacy", entityId: String(pharmacy._id) });
+  res.json({ data: { published: true, pharmacyId: pharmacy._id } });
 }));
 
 const licenceSchema = z.object({
@@ -66,6 +86,19 @@ adminRouter.post("/licences", requireRole("owner", "manager"), asyncHandler(asyn
   const licence = await Licence.create({ ...parsed.data, validUntil: parsed.data.validUntil ? new Date(parsed.data.validUntil) : undefined, tenantId: req.tenant!.id, pharmacyId: pharmacy._id });
   await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "licence.created", entity: "Licence", entityId: String(licence._id) });
   res.status(201).json({ data: licence });
+}));
+
+adminRouter.patch("/licences/:licenceId/verify", requireRole("owner"), asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.licenceId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid licence identifier." } }); return; }
+  const { Licence } = await import("../models/Licence.js");
+  const licence = await Licence.findOneAndUpdate(
+    { _id: req.params.licenceId, tenantId: req.tenant!.id },
+    { $set: { verificationStatus: "verified" } },
+    { new: true }
+  );
+  if (!licence) { res.status(404).json({ error: { code: "LICENCE_NOT_FOUND", message: "Licence not found." } }); return; }
+  await AuditLog.create({ tenantId: req.tenant!.id, actorId: req.authUser!.sub, action: "licence.marked_verified", entity: "Licence", entityId: String(licence._id) });
+  res.json({ data: licence });
 }));
 
 const pharmacistSchema = z.object({
