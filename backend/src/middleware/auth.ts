@@ -13,15 +13,23 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   const token = req.cookies?.pharmacy_session as string | undefined;
   const secret = process.env.SESSION_SECRET;
   if (!token || !secret) { res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Please sign in." } }); return; }
+  let payload: TokenPayload;
   try {
-    const payload = jwt.verify(token, secret, { issuer: "medical-store-platform" }) as TokenPayload;
-    const user = await User.findOne({ _id: payload.sub, tenantId: payload.tenantId, isActive: true }).select("role").lean() as { role: TokenPayload["role"] } | null;
-    if (!user) { res.clearCookie("pharmacy_session", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" }); res.status(401).json({ error: { code: "ACCOUNT_DISABLED", message: "This account is disabled. Contact the pharmacy owner." } }); return; }
-    req.authUser = { ...payload, role: user.role };
-    next();
+    payload = jwt.verify(token, secret, { issuer: "medical-store-platform" }) as TokenPayload;
   } catch {
     res.status(401).json({ error: { code: "SESSION_EXPIRED", message: "Your session has expired. Please sign in again." } });
+    return;
   }
+  try {
+    const user = await User.findOne({ _id: payload.sub, tenantId: payload.tenantId, isActive: true }).select("role").lean() as { role: TokenPayload["role"] } | null;
+    if (!user) {
+      res.clearCookie("pharmacy_session", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+      res.status(401).json({ error: { code: "ACCOUNT_DISABLED", message: "This account is disabled. Contact the pharmacy owner." } });
+      return;
+    }
+    req.authUser = { ...payload, role: user.role };
+    next();
+  } catch (error) { next(error); }
 };
 
 export const requireRole = (...roles: TokenPayload["role"][]): RequestHandler => (req, res, next) => {
