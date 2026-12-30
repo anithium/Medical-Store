@@ -1,6 +1,6 @@
 # Implementation status
 
-**Current stage:** Early functional foundation / demo iteration. Not production-ready.
+**Current stage:** Functional demo foundation with UP pharmacy disclosure enhancements. Not production-ready; local verification and test/build sign-off remain required.
 
 ## Implemented in repository
 - Next.js App Router + React + TypeScript + Tailwind light theme.
@@ -10,7 +10,11 @@
 - CSV medicine import with a 2,000-row request cap, per-row validation and rejected-row feedback.
 - Authenticated retrieval of saved pharmacy profiles, including unpublished drafts, so administrators can reopen and edit their existing details.
 - Dashboard redirects expired sessions to the tenant-aware sign-in page and only shows licence verification controls to owner accounts.
-- Locally generated QR code and print-ready A4 pharmacy counter poster, accessible from the admin dashboard.
+- Locally generated pharmacy website QR code and print-ready A4 counter poster.
+- Counter poster links to the official CDSCO PvPI QR poster and displays the PvPI toll-free number 1800 180 3024; the official QR is not substituted with a generated QR.
+- Configurable pharmacy category (retail or hospital/in-patient) with separate hospital price-disclosure mode.
+- PTR and PTC fields on medicine records, captured in immutable stock publication snapshots and shown publicly only for hospital/in-patient pharmacy mode.
+- Public stock page displays India-time publication timestamp and warns when the latest snapshot is older than seven days.
 - Express 5 API with health endpoint, security headers, CORS, JSON parsing, cookie parsing and rate limiting.
 - MongoDB/Mongoose models for tenants, pharmacy profile, licences, pharmacists, medicines, inventory, users, stock publications and audit events.
 - Tenant resolution middleware and tenant-scoped public APIs.
@@ -30,10 +34,13 @@
 - Custom-domain routing and platform operator tenant onboarding UI.
 - Password reset, account invitation, MFA and session revocation.
 - A synchronised CSRF-token strategy remains a defence-in-depth improvement; current state-changing cookie-authenticated routes require the configured Origin header.
-- File upload pipeline and pharmacist photo consent workflow UI.
+- File upload pipeline and pharmacist photo consent evidence workflow (current checkbox/timestamp is not sufficient evidence by itself).
 - Automated unit, integration, e2e and cross-tenant isolation tests.
-- Verified production build, deployment and monitoring.
+- Verified local production build/typecheck, deployment and monitoring.
 - Final signed UP FSDA order review and district Drug Inspector confirmation.
+- Confirm whether shared tenant URL paths meet the "own website" direction; dedicated domain/subdomain support is not yet implemented.
+- Public licence expiry display and alerting; admin records currently need stronger validity/expiry handling.
+- Weekly stock import preview, XLSX support, snapshot history UI and publication integrity hash.
 
 ## Local setup (initial)
 1. Install Node.js 22 or later and MongoDB / MongoDB Atlas.
