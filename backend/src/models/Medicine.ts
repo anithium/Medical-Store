@@ -10,6 +10,8 @@ const MedicineSchema = new Schema({
   dosageForm: String,
   packSize: String,
   sku: String,
+  priceToRetailer: { type: Number, min: 0 },
+  priceToConsumer: { type: Number, min: 0 },
   isActive: { type: Boolean, default: true }
 }, { timestamps: true });
 
