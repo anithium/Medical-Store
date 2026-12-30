@@ -424,11 +424,15 @@ adminRouter.post("/stock/publish", requireRole("owner", "manager"), asyncHandler
   }
   const fingerprint = createHash("sha256").update(JSON.stringify(items)).digest("hex");
   const latestPublication = await StockPublication.findOne({ tenantId: req.tenant!.id }).sort({ version: -1 }).select("version").lean() as any;
-  await Counter.updateOne(
-    { tenantId: req.tenant!.id, key: "stock-publication" },
-    { $max: { value: latestPublication?.version ?? 0 } },
-    { upsert: true }
-  );
+  try {
+    await Counter.updateOne(
+      { tenantId: req.tenant!.id, key: "stock-publication" },
+      { $max: { value: latestPublication?.version ?? 0 } },
+      { upsert: true }
+    );
+  } catch (error: any) {
+    if (error?.code !== 11000) throw error;
+  }
   const counter = await Counter.findOneAndUpdate(
     { tenantId: req.tenant!.id, key: "stock-publication" },
     { $inc: { value: 1 } },
