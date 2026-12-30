@@ -12,7 +12,7 @@
 - PTR / PTC are omitted from public retail pharmacy APIs.
 - Stock publication snapshots are immutable at the application layer, versioned per tenant and fingerprinted with SHA-256.
 - Privileged mutations and publication events are recorded in tenant-scoped audit logs.
-- Image uploads use a signed Cloudinary request. The Cloudinary API secret stays on the backend; the dashboard accepts JPG, PNG and WebP up to 5 MB.
+- Image uploads use a signed Cloudinary request. The Cloudinary API secret stays on the backend; the dashboard client validates JPG, PNG and WebP files up to 5 MB. Configure Cloudinary upload restrictions as an additional account-side control.
 - Admin team access is owner-only. Owners can create, disable, change role and reset manager/staff accounts; disabled accounts cannot continue using an existing session.
 - Sample records use an explicit `isDemo` flag and public warning. Sample identifiers are intentionally invalid and demo pages are excluded from the sitemap.
 
