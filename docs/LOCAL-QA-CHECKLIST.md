@@ -42,7 +42,8 @@ Run this checklist after `npm run dev` with the local sample tenant.
 
 ## Admin workspace
 
-- [ ] Sign in with the local demo owner credentials.\n- [ ] Change password with current password and a new 12+ character password; confirm the session remains valid.
+- [ ] Sign in with the local demo owner credentials.
+- [ ] Change password with current password and a new 12+ character password; confirm the session remains valid.
 - [ ] Refresh preserves the authenticated dashboard session.
 - [ ] Edit pharmacy profile and verify that changes unpublish it until reviewed.
 - [ ] Add / edit / archive a licence; only an owner can mark a licence verified.
