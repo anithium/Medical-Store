@@ -26,3 +26,8 @@ Version 1 should support CSV and XLSX exports from common pharmacy billing / inv
 - Do not infer salt/strength from free text when uncertain.
 - Do not recommend therapeutic equivalents.
 - Preserve batch/expiry and purchase cost as private operational data unless a specific verified regulatory requirement makes a field public.
+
+
+## Hospital / in-patient price disclosure
+
+For a pharmacy configured as **Hospital / in-patient**, add the PTR and PTC values in the medicine form or import them through the two optional CSV columns. Values are stored in the dated publication snapshot and shown on the public medicine list for this pharmacy mode. Manufacturer, brand and generic name should also be completed. The admin readiness checklist flags missing fields. For independent retail mode, PTR/PTC are not shown by the public API; this is deliberate because applicability to ordinary retail stores is not clearly established by the available reporting.
