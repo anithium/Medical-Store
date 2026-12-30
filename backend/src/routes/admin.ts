@@ -50,7 +50,7 @@ adminRouter.get("/overview", requireRole("owner", "manager", "staff"), asyncHand
     StockPublication.findOne({ tenantId: req.tenant!.id, status: "published" }).sort({ publishedAt: -1 }).select("version itemCount publishedAt").lean()
   ]);
   res.json({ data: {
-    pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished } : null,
+    pharmacy: pharmacy ? { legalName: pharmacy.legalName, isPublished: pharmacy.isPublished } : null,\n    role: req.authUser!.role,
     medicines: { active: medicineCount },
     licences: { total: licenceCount, verified: verifiedLicenceCount },
     pharmacists: { total: pharmacistCount, active: activePharmacistCount },
@@ -80,6 +80,13 @@ adminRouter.get("/inventory", requireRole("owner", "manager", "staff"), asyncHan
     const stock = stockByMedicine.get(String(medicine._id));
     return { medicine, quantity: stock?.quantity ?? 0, availability: stock?.availability ?? "not_confirmed", lastUpdated: stock?.lastUpdated ?? null };
   }) });
+}));
+
+adminRouter.get("/pharmacy", requireRole("owner", "manager", "staff"), asyncHandler(async (req, res) => {
+  const { Pharmacy } = await import("../models/Pharmacy.js");
+  const pharmacy = await Pharmacy.findOne({ tenantId: req.tenant!.id }).lean();
+  if (!pharmacy) { res.status(404).json({ error: { code: "PHARMACY_NOT_FOUND", message: "Pharmacy profile has not been created yet." } }); return; }
+  res.json({ data: pharmacy });
 }));
 
 adminRouter.patch("/pharmacy", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
