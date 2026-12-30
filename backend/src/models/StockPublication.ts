@@ -12,6 +12,7 @@ const StockPublicationSchema = new Schema({
   items: [{
     medicineId: { type: Schema.Types.ObjectId, ref: "Medicine" },
     name: String,
+    itemType: { type: String, enum: ["medicine", "medical_device"], default: "medicine" },
     brandName: String,
     genericName: String,
     manufacturer: String,
