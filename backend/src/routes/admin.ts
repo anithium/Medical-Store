@@ -195,6 +195,8 @@ const pharmacistSchema = z.object({
   registrationNumber: z.string().trim().min(2).max(100),
   photoUrl: z.string().url(),
   qualification: z.string().trim().max(160).optional(),
+  appointmentStart: z.preprocess(value => value === "" || value === null ? undefined : value, z.string().datetime().optional()),
+  appointmentEnd: z.preprocess(value => value === "" || value === null ? undefined : value, z.string().datetime().optional()),
   photoConsentAccepted: z.literal(true),
   photoConsentVersion: z.literal("pharmacist-photo-consent-v1")
 });
@@ -214,7 +216,7 @@ adminRouter.post("/pharmacists", requireRole("owner", "manager"), asyncHandler(a
 
 adminRouter.patch("/pharmacists/:pharmacistId", requireRole("owner", "manager"), asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.pharmacistId)) { res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid pharmacist identifier." } }); return; }
-  const parsed = z.object({ name: z.string().trim().min(2).max(180).optional(), registrationNumber: z.string().trim().min(2).max(100).optional(), qualification: z.string().trim().max(160).optional() }).strict().safeParse(req.body);
+  const parsed = z.object({ name: z.string().trim().min(2).max(180).optional(), registrationNumber: z.string().trim().min(2).max(100).optional(), qualification: z.string().trim().max(160).optional(), appointmentStart: z.preprocess(value => value === "" || value === null ? undefined : value, z.string().datetime().optional()), appointmentEnd: z.preprocess(value => value === "" || value === null ? undefined : value, z.string().datetime().optional()) }).strict().safeParse(req.body);
   if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) { res.status(400).json({ error: { code: "INVALID_INPUT", message: "Provide valid pharmacist fields to update." } }); return; }
   const { Pharmacist } = await import("../models/Pharmacist.js");
   const pharmacist = await Pharmacist.findOneAndUpdate({ _id: req.params.pharmacistId, tenantId: req.tenant!.id }, { $set: parsed.data }, { new: true, runValidators: true });
