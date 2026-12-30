@@ -24,7 +24,7 @@ const medicineSchema = z.object({
   dosageForm: z.string().trim().max(80).optional(),
   packSize: z.string().trim().max(80).optional(),
   sku: z.string().trim().max(80).optional(),
-  priceToRetailer: z.preprocess((value) => value === "" || value === null ? undefined : Number(value), z.number().min(0).max(1000000).optional()),
+  priceToRetailer: z.preprocess((value) => value === "" || value === null || value === undefined ? undefined : Number(value), z.number().min(0).max(1000000).optional()),
   priceToConsumer: z.preprocess((value) => value === "" || value === null ? undefined : Number(value), z.number().min(0).max(1000000).optional())
 });
 
