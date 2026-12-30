@@ -3,6 +3,7 @@ import { Schema, model, models } from "mongoose";
 const MedicineSchema = new Schema({
   tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
   name: { type: String, required: true, trim: true },
+  itemType: { type: String, enum: ["medicine", "medical_device"], default: "medicine" },
   brandName: String,
   genericName: String,
   manufacturer: String,
