@@ -1,6 +1,6 @@
 # Stock Import
 
-The admin dashboard supports CSV imports with up to 2,000 rows per request.
+The admin dashboard supports CSV preview/import and XLSX workbook import with up to 2,000 non-empty rows per request. XLSX import reads the first worksheet.
 
 ## Supported headers
 
@@ -22,7 +22,7 @@ The admin dashboard supports CSV imports with up to 2,000 rows per request.
 5. The API validates rows and reports rejected row numbers.
 6. Review the imported catalogue, update inventory availability and publish a dated stock snapshot.
 
-The current release does not yet include XLSX upload, a visual mapping wizard, a full preview grid or robust duplicate-SKU conflict resolution. Review imported rows before publication.
+CSV imports show a preview before submission. XLSX imports show the selected workbook and then validate the first worksheet on the server. Both formats report rejected row numbers and reject duplicate SKUs already used by the pharmacy or repeated within the import. A configurable column-mapping wizard and full XLSX preview grid remain future improvements.
 
 ## Availability
 
