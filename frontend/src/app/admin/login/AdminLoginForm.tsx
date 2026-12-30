@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-export function AdminLoginForm() {
+export function AdminLoginForm({ defaultSlug }: { defaultSlug?: string }) {
   const router = useRouter();
-  const [slug, setSlug] = useState(process.env.NEXT_PUBLIC_DEFAULT_PHARMACY_SLUG ?? "");
+  const [slug, setSlug] = useState(defaultSlug ?? process.env.NEXT_PUBLIC_DEFAULT_PHARMACY_SLUG ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
