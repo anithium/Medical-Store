@@ -295,7 +295,8 @@ adminRouter.post("/medicines/import-xlsx", requireRole("owner", "manager"), (req
   await workbook.xlsx.load(req.file.buffer as any);
   const sheet = workbook.worksheets[0];
   if (!sheet || sheet.rowCount < 2) { res.status(400).json({ error: { code: "WORKBOOK_EMPTY", message: "The first worksheet must contain a header row and at least one data row." } }); return; }
-  const headers = sheet.getRow(1).values.slice(1).map(value => String(value ?? "").trim());
+  const headerValues = sheet.getRow(1).values as unknown[];
+  const headers: string[] = headerValues.slice(1).map((value: unknown) => String(value ?? "").trim());
   const allowed = new Set(["name", "itemType", "brandName", "genericName", "manufacturer", "strength", "dosageForm", "packSize", "sku", "priceToRetailer", "priceToConsumer"]);
   const unknownHeaders = headers.filter(header => header && !allowed.has(header));
   if (unknownHeaders.length) { res.status(400).json({ error: { code: "UNKNOWN_COLUMNS", message: `Unsupported columns: ${unknownHeaders.join(", ")}. Rename columns to the documented import headers.` } }); return; }
