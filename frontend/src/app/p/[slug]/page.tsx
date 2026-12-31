@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const pharmacy = await getPublicData<Pharmacy>(slug, "pharmacy");
   const indexable = pharmacy !== null && !pharmacy.isDemo;
   return {
-    title: pharmacy ? `${pharmacy.legalName} | Pharmacy information` : "Pharmacy information",
+    title: pharmacy ? `${pharmacy.legalName} | ANITHIUM MEDICAL STORE` : "ANITHIUM MEDICAL STORE | Pharmacy information",
     description: pharmacy ? `Official public pharmacy information for ${pharmacy.legalName}: licensed premises, drug licences, appointed pharmacist and published medicine availability.` : "Public pharmacy information and medicine availability.",
     robots: { index: indexable, follow: indexable }
   };
