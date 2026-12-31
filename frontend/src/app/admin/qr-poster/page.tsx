@@ -8,7 +8,7 @@ import { ArrowLeft, Printer, ShieldCheck } from "lucide-react";
 
 function PosterContent() {
   const params = useSearchParams();
-  const slug = params.get("slug") ?? "";
+  const slug = params?.get("slug") ?? "";
   const [siteUrl, setSiteUrl] = useState("");
   const [pharmacyName, setPharmacyName] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
