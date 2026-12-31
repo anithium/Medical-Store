@@ -31,7 +31,7 @@ const emptyOverview: Overview = { pharmacy: null, medicines: { active: 0 }, lice
 function AdminDashboardContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const slug = params.get("slug") ?? "";
+  const slug = params?.get("slug") ?? "";
   const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
   const [overview, setOverview] = useState<Overview>(emptyOverview);
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
